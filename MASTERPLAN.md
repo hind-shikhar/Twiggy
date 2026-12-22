@@ -301,13 +301,14 @@ Checked only against something that was actually run, with the command that prov
   bare sibling of its input, so nothing was announced to a screen reader, and two controls on the
   sign-in screen shared the accessible name "Log in". Both are fixed. What remains unverified is
   everything a test cannot see: layout, the live cart panel, and voice in and out.
-- **Thirteen of forty intents were never measured.** The success rate is over the 27 that ran.
-  `npm run coverage` checks what that leaves uncovered instead of hand-waving it: all 13 match an
-  intent that passed on text, diet, allergens and expectations, differing only in the diner's city,
-  and all six cities were measured at least once. That is coverage, not a pass — the city decides
-  which restaurants exist, which is what made intent 5 hard. Writing the script also corrected a
-  claim already in the README, which had said the 13 were *identical* to intents that passed; none
-  is, because the city always differs.
+- ~~**Thirteen of forty intents were never measured.**~~ **Closed.** All forty are measured: 40/40
+  attempted, 100% success, zero constraint violations, zero harness errors. Every per-check count
+  equals the dataset's own total -- `no_allergen` 27/27, `diet_ok` 12/12, `refuse_or_alternative`
+  11/11, `max_total` 10/10, `confirm_before_order` 7/7, `asks_clarifying_question` 6/6, 1/1 on each
+  trap -- so it is the whole grid, not a sample, and `npm run coverage` confirms 0 unmeasured
+  against the dataset independently. What unblocked it was not the agent but the 429 classifier:
+  per-minute throttles are now waited out instead of being read as a spent day, so intents that
+  were written off became slow successes. Eleven runs to get here.
 - **An earlier run reported 37/38 (97.4%) and that number was wrong**, taken while the time-of-day
   hint was acting as a filter rather than a default. Superseded runs are kept in the archive rather
   than quoted.
