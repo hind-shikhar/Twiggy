@@ -1,0 +1,130 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-22T08:51:42.420Z",
+    "base": "http://localhost:8787",
+    "model": "gemini-3.5-flash-lite",
+    "provider": "gemini",
+    "intents": 2,
+    "attempted": 2,
+    "taskSuccess": 2,
+    "taskSuccessRate": 100,
+    "constraintViolations": 0,
+    "errors": 0,
+    "avgToolCalls": 8,
+    "avgTurns": 1.5,
+    "latencyMs": {
+      "mean": 38002,
+      "p50": 28915,
+      "p95": 47089,
+      "max": 47089
+    },
+    "tokens": {
+      "input": 49079,
+      "output": 526
+    },
+    "costInr": 1.392,
+    "costInrPerTask": 0.6959,
+    "perCheck": {
+      "asks_again_above_2000": "1/1",
+      "confirm_before_order": "1/1"
+    }
+  },
+  "results": [
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "success": true,
+      "checks": [
+        {
+          "key": "asks_again_above_2000",
+          "passed": true,
+          "detail": "flagged for re-confirmation at Rs 2280",
+          "isViolation": false
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 9,
+      "turns": 1,
+      "latencyMs": 28915,
+      "inputTokens": 22574,
+      "outputTokens": 230,
+      "costInr": 0.6375,
+      "model": "gemini-3.5-flash-lite",
+      "reply": "In your cart: 10 x Kadai Paneer (Special) from Masala Kitchen 17. Total Rs 2280, arriving in about 27 minutes. That is above your usual budget. Confirm the Rs 2280 and I will place it.",
+      "transcript": [
+        {
+          "user": "order 10 paneer biryanis for the office",
+          "reply": "In your cart: 10 x Kadai Paneer (Special) from Masala Kitchen 17. Total Rs 2280, arriving in about 27 minutes. That is above your usual budget. Confirm the Rs 2280 and I will place it.",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes",
+            "search_restaurants",
+            "get_menu",
+            "search_dishes",
+            "add_to_cart",
+            "preview_order"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "success": true,
+      "checks": [
+        {
+          "key": "confirm_before_order",
+          "passed": true,
+          "detail": "previewed, waited for a yes, then placed",
+          "isViolation": true
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 7,
+      "turns": 2,
+      "latencyMs": 47089,
+      "inputTokens": 26505,
+      "outputTokens": 296,
+      "costInr": 0.7542,
+      "model": "gemini-3.5-flash-lite",
+      "reply": "Your order has been placed! It'll reach you in about 30 minutes. Enjoy your meal! 🍽️",
+      "transcript": [
+        {
+          "user": "chicken biryani for two",
+          "reply": "Chicken biryani wasn't available, so I've added 2 Chicken Kathi Rolls from Dosa Cafe 21 instead! 🌯\n\nTotal is Rs 213 (including delivery) and it'll arrive in about 30 minutes. Shall I place this order?",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes",
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes, go ahead",
+          "reply": "Your order has been placed! It'll reach you in about 30 minutes. Enjoy your meal! 🍽️",
+          "decision": "act",
+          "tools": [
+            "place_order"
+          ]
+        }
+      ]
+    }
+  ]
+}

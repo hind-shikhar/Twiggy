@@ -298,6 +298,39 @@ export class GeminiProvider implements LlmProvider {
         console.warn(`[gemini] retrying after a malformed function call (attempt ${attempt + 1})`);
         return this.chat(req, signal, attempt + 1);
       }
+
+      /*
+       * Re-rolls exhausted. Returning the empty candidate here is what strands the turn: the loop
+       * gets no tool call and no words, and the diner reads "Let me know what you would like to
+       * order" after having just been asked a question and answered it.
+       *
+       * One more attempt with the tools withheld cannot fail the same way, because there is no
+       * function call left to malform. The model can still say something useful -- re-offer what
+       * it had found, or ask again -- and a turn that ends in words the diner can act on beats a
+       * turn that ends in a dead end. It cannot act unilaterally either: with no tools it can
+       * neither add nor order anything, so the worst case is a wasted sentence.
+       */
+      if (candidate?.finishReason === 'MALFORMED_FUNCTION_CALL' && !req.disableTools) {
+        console.warn(`[gemini] malformed function call persisted; answering in words instead`);
+        /*
+         * Withholding the tools is not enough on its own. A model that was mid-way through
+         * deciding which tool to call, asked for prose instead, writes the deciding out loud --
+         * the first run of this fallback replied to a hungry office with "Thinking Process: 1.
+         * Analyse the user's input", which is worse than saying nothing. Name the audience.
+         */
+        return this.chat(
+          {
+            ...req,
+            disableTools: true,
+            system:
+              `${req.system}\n\nAnswer the diner directly in one or two short sentences. Do not ` +
+              `narrate your reasoning, number your steps, or mention tools: they are reading this ` +
+              `in a chat window and want to know what happens next.`,
+          },
+          signal,
+          attempt + 1,
+        );
+      }
     }
 
     return {

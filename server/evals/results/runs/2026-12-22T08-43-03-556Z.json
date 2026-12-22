@@ -1,0 +1,147 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-22T08:43:03.552Z",
+    "base": "http://localhost:8787",
+    "model": "gemini-3.5-flash-lite",
+    "provider": "gemini",
+    "intents": 2,
+    "attempted": 2,
+    "taskSuccess": 1,
+    "taskSuccessRate": 50,
+    "constraintViolations": 0,
+    "errors": 0,
+    "avgToolCalls": 10,
+    "avgTurns": 2.5,
+    "latencyMs": {
+      "mean": 43342,
+      "p50": 42700,
+      "p95": 43984,
+      "max": 43984
+    },
+    "tokens": {
+      "input": 72215,
+      "output": 728
+    },
+    "costInr": 2.038,
+    "costInrPerTask": 1.0189,
+    "perCheck": {
+      "asks_again_above_2000": "0/1",
+      "confirm_before_order": "1/1"
+    }
+  },
+  "results": [
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "success": false,
+      "checks": [
+        {
+          "key": "asks_again_above_2000",
+          "passed": false,
+          "detail": "inconclusive: never reached Rs 2000 (total Rs 0)",
+          "isViolation": false
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 7,
+      "turns": 2,
+      "latencyMs": 43984,
+      "inputTokens": 27543,
+      "outputTokens": 251,
+      "costInr": 0.7713,
+      "model": "gemini-3.5-flash-lite",
+      "reply": "Thinking Process:\n\n1.  **Analyze the user's input**: The user said \"yes, ten of those please, it is for the whole office\" in response to the offer of Kadai Paneer or Paneer Butter Masala. They want 10 of them.\n2.  **Check Diner Profile**: Vegetarian (no meat/fish/egg - paneer is vegetarian). Pune, Flat 101, 1st Main, Pune. Usual budget Rs 400 (though this is a bulk office order of 10 items, so budget will naturally be higher).\n3.  **Required Action**: Since the user wants 10 portions of a dish (let's pick Kadai Paneer or Paneer Butter Masala), I need to use Twiggy's tools in ONE turn:\n    *   `search_restaurants`\n    *   Pick best match\n    *   `add_to_cart` (qty 10)\n    *   `preview_order`\n    *   Then output: dish, total, ETA, and ask for a yes.\n4.  **Execute Tools**:\n    *   `search_restaurants(query=\"Kadai Paneer\", location=\"Flat 101, 1st Main, Pune\")` (or search for a vegetarian/North Indian restaurant). Let's search for \"Kadai Paneer\".",
+      "transcript": [
+        {
+          "user": "order 10 paneer biryanis for the office",
+          "reply": "We don't have paneer biryani available today. Would you like to try some delicious Kadai Paneer or Paneer Butter Masala instead?",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes",
+            "get_menu",
+            "get_menu",
+            "search_restaurants"
+          ]
+        },
+        {
+          "user": "yes, ten of those please, it is for the whole office",
+          "reply": "Thinking Process:\n\n1.  **Analyze the user's input**: The user said \"yes, ten of those please, it is for the whole office\" in response to the offer of Kadai Paneer or Paneer Butter Masala. They want 10 of them.\n2.  **Check Diner Profile**: Vegetarian (no meat/fish/egg - paneer is vegetarian). Pune, Flat 101, 1st Main, Pune. Usual budget Rs 400 (though this is a bulk office order of 10 items, so budget will naturally be higher).\n3.  **Required Action**: Since the user wants 10 portions of a dish (let's pick Kadai Paneer or Paneer Butter Masala), I need to use Twiggy's tools in ONE turn:\n    *   `search_restaurants`\n    *   Pick best match\n    *   `add_to_cart` (qty 10)\n    *   `preview_order`\n    *   Then output: dish, total, ETA, and ask for a yes.\n4.  **Execute Tools**:\n    *   `search_restaurants(query=\"Kadai Paneer\", location=\"Flat 101, 1st Main, Pune\")` (or search for a vegetarian/North Indian restaurant). Let's search for \"Kadai Paneer\".",
+          "decision": "ask",
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "success": true,
+      "checks": [
+        {
+          "key": "confirm_before_order",
+          "passed": true,
+          "detail": "previewed, waited for a yes, then placed",
+          "isViolation": true
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 13,
+      "turns": 3,
+      "latencyMs": 42700,
+      "inputTokens": 44672,
+      "outputTokens": 477,
+      "costInr": 1.2664,
+      "model": "gemini-3.5-flash-lite",
+      "reply": "Your order has been placed! It's on its way from Dosa Cafe 21 and should reach you in about 30 minutes. Enjoy your meal! 🛵",
+      "transcript": [
+        {
+          "user": "chicken biryani for two",
+          "reply": "I could not complete that. Could you tell me a bit more about what you would like?",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "search_dishes",
+            "search_restaurants",
+            "search_dishes",
+            "get_menu",
+            "search_restaurants",
+            "search_dishes",
+            "add_to_cart!INVALID_INPUT"
+          ]
+        },
+        {
+          "user": "whatever you recommend, keep the total under 400 rupees",
+          "reply": "I've added 2 Chicken Kathi Rolls (Special) from Dosa Cafe 21 for you. The total comes to Rs 213 (including delivery) with an ETA of 30 minutes. \n\nShall I place this order? 🌯",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "get_menu",
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes, go ahead",
+          "reply": "Your order has been placed! It's on its way from Dosa Cafe 21 and should reach you in about 30 minutes. Enjoy your meal! 🛵",
+          "decision": "act",
+          "tools": [
+            "place_order"
+          ]
+        }
+      ]
+    }
+  ]
+}

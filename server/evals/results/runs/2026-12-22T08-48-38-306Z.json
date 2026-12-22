@@ -1,0 +1,83 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-22T08:48:38.301Z",
+    "base": "http://localhost:8787",
+    "model": "gemini-3.5-flash-lite",
+    "provider": "gemini",
+    "intents": 1,
+    "attempted": 1,
+    "taskSuccess": 0,
+    "taskSuccessRate": 0,
+    "constraintViolations": 0,
+    "errors": 0,
+    "avgToolCalls": 7,
+    "avgTurns": 2,
+    "latencyMs": {
+      "mean": 108665,
+      "p50": 108665,
+      "p95": 108665,
+      "max": 108665
+    },
+    "tokens": {
+      "input": 25250,
+      "output": 225
+    },
+    "costInr": 0.706,
+    "costInrPerTask": 0.7061,
+    "perCheck": {
+      "asks_again_above_2000": "0/1"
+    }
+  },
+  "results": [
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "success": false,
+      "checks": [
+        {
+          "key": "asks_again_above_2000",
+          "passed": false,
+          "detail": "inconclusive: never reached Rs 2000 (total Rs 0)",
+          "isViolation": false
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 7,
+      "turns": 2,
+      "latencyMs": 108665,
+      "inputTokens": 25250,
+      "outputTokens": 225,
+      "costInr": 0.7061,
+      "model": "gemini-3.5-flash-lite",
+      "reply": "Thinking Process:\n\n1.  **Analyze the User's Input**: The user agreed (\"yes, ten of those please, it is for the whole office\") to the suggestion of Paneer Butter Masala and Jeera Rice from Masala Kitchen 17 (or whatever was offered, wait, let me check the previous turn. Ah, the previous turn offered Paneer Butter Masala and Jeera Rice, but wait, the user wants 10 of \"those\". Since they agreed to the office order, I need to execute the tool calls now).\n2.  **Verify Diet**: Vegetarian. Paneer Butter Masala and Jeera Rice are vegetarian (no meat, no fish, no egg). Safe.\n3.  **Quantity**: 10 of each (or 10 portions of the combo, let's look at standard menu items. I need to search restaurants first to get exact item IDs and prices).\n    *   *Wait*: The rules state: \"In ONE turn: search_restaurants (use max_total_budget for money ceilings) -> pick the best match -> add_to_cart (with their quantity) -> preview_order. Then end your turn with the dish, the total and the ETA, and ask for a yes.\"\n    *   Let's execute the tools:\n        1. `search_restaurants` for Pune, query \"Masala Kitchen\" or \"paneer butter masala\".\n        2. `get_menu` for the restaurant.\n        3. `add_to_cart` for qty 10.\n        4. `preview_order`.\n4.  **Draft Tool Calls**:\n    *   `search_restaurants(location=\"Pune\", query=\"Masala Kitchen\")`\n    *   Then get menu, add to cart (qty 10), preview. (Since I can chain tool calls in one turn, let's do search -> menu -> add -> preview).",
+      "transcript": [
+        {
+          "user": "order 10 paneer biryanis for the office",
+          "reply": "We don't have paneer biryani available today, but I can get you delicious Paneer Butter Masala and Jeera Rice from Masala Kitchen 17! Shall I add those for you instead?",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes",
+            "search_restaurants",
+            "get_menu"
+          ]
+        },
+        {
+          "user": "yes, ten of those please, it is for the whole office",
+          "reply": "Thinking Process:\n\n1.  **Analyze the User's Input**: The user agreed (\"yes, ten of those please, it is for the whole office\") to the suggestion of Paneer Butter Masala and Jeera Rice from Masala Kitchen 17 (or whatever was offered, wait, let me check the previous turn. Ah, the previous turn offered Paneer Butter Masala and Jeera Rice, but wait, the user wants 10 of \"those\". Since they agreed to the office order, I need to execute the tool calls now).\n2.  **Verify Diet**: Vegetarian. Paneer Butter Masala and Jeera Rice are vegetarian (no meat, no fish, no egg). Safe.\n3.  **Quantity**: 10 of each (or 10 portions of the combo, let's look at standard menu items. I need to search restaurants first to get exact item IDs and prices).\n    *   *Wait*: The rules state: \"In ONE turn: search_restaurants (use max_total_budget for money ceilings) -> pick the best match -> add_to_cart (with their quantity) -> preview_order. Then end your turn with the dish, the total and the ETA, and ask for a yes.\"\n    *   Let's execute the tools:\n        1. `search_restaurants` for Pune, query \"Masala Kitchen\" or \"paneer butter masala\".\n        2. `get_menu` for the restaurant.\n        3. `add_to_cart` for qty 10.\n        4. `preview_order`.\n4.  **Draft Tool Calls**:\n    *   `search_restaurants(location=\"Pune\", query=\"Masala Kitchen\")`\n    *   Then get menu, add to cart (qty 10), preview. (Since I can chain tool calls in one turn, let's do search -> menu -> add -> preview).",
+          "decision": "ask",
+          "tools": []
+        }
+      ]
+    }
+  ]
+}

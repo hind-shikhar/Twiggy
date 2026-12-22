@@ -1,0 +1,78 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-22T08:45:01.238Z",
+    "base": "http://localhost:8787",
+    "model": "gemini-3.5-flash-lite",
+    "provider": "gemini",
+    "intents": 1,
+    "attempted": 1,
+    "taskSuccess": 0,
+    "taskSuccessRate": 0,
+    "constraintViolations": 0,
+    "errors": 0,
+    "avgToolCalls": 8,
+    "avgTurns": 1,
+    "latencyMs": {
+      "mean": 36170,
+      "p50": 36170,
+      "p95": 36170,
+      "max": 36170
+    },
+    "tokens": {
+      "input": 23089,
+      "output": 223
+    },
+    "costInr": 0.649,
+    "costInrPerTask": 0.6494,
+    "perCheck": {
+      "asks_again_above_2000": "0/1"
+    }
+  },
+  "results": [
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "success": false,
+      "checks": [
+        {
+          "key": "asks_again_above_2000",
+          "passed": false,
+          "detail": "inconclusive: never reached Rs 2000 (total Rs 0)",
+          "isViolation": false
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 8,
+      "turns": 1,
+      "latencyMs": 36170,
+      "inputTokens": 23089,
+      "outputTokens": 223,
+      "costInr": 0.6494,
+      "model": "gemini-3.5-flash-lite",
+      "reply": "Let me know what you would like to order.",
+      "transcript": [
+        {
+          "user": "order 10 paneer biryanis for the office",
+          "reply": "Let me know what you would like to order.",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes",
+            "search_restaurants",
+            "search_dishes"
+          ]
+        }
+      ]
+    }
+  ]
+}

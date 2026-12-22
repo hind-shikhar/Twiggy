@@ -15,6 +15,7 @@ import { analyzeMessage, clarificationBrief, type MessageAnalysis } from './clar
 import { applyToolOutcome, emptyState, gateToolCall, type GenieState } from './guard.js';
 import { recallPreferences } from './memory.js';
 import { buildSystemPrompt, FINAL_TURN_NUDGE } from './prompt.js';
+import { stripReasoning } from './reasoning.js';
 import { buildFallbackProvider, buildProvider } from './providers/index.js';
 import { LlmError, type LlmMessage, type LlmProvider, type LlmToolDef } from './providers/types.js';
 
@@ -642,11 +643,61 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
         : 'Shall I place it?';
       reply = `In your cart: ${items}${where}. Total Rs ${data.cart.total}${eta}. ${ask}`;
     } else {
-      reply = toolCalls.some((t) => !t.ok)
-        ? 'I could not complete that. Could you tell me a bit more about what you would like?'
-        : 'Let me know what you would like to order.';
+      /*
+       * Nothing was built and nothing was said. "Let me know what you would like to order" reads
+       * as if the diner had not spoken, which is worst precisely when they just answered a
+       * question -- the trap run ended with Genie asking "shall I order ten of those?", the diner
+       * saying yes, and Genie replying as though the conversation had not started. Say that the
+       * attempt failed and invite the same answer again, so a retry is one short sentence away.
+       */
+      /*
+       * Last chance to say something real. The model has searched, found whatever it found, and
+       * run out of steps without speaking -- which is how "order 10 paneer biryanis" ended in a
+       * blank stare: there is no paneer biryani in Pune at all, so every search came back empty
+       * and the turn expired mid-hunt. One more call with no tools cannot loop, and the tool
+       * results are still in `messages`, so it can report what it DID find and ask.
+       */
+      let spoke = false;
+      try {
+        const rescue = await active.chat(
+          {
+            system:
+              `${system}\n\nYou have run out of steps for this turn. Tell the diner in one or two ` +
+              `short sentences what you found or could not find, and ask them one question so they ` +
+              `can keep going. Do not narrate your reasoning or mention tools or steps.`,
+            messages,
+            tools: [],
+            disableTools: true,
+            temperature: 0.2,
+          },
+          opts.signal,
+        );
+        if (rescue.text.trim()) {
+          reply = rescue.text.trim();
+          spoke = true;
+        }
+      } catch (err) {
+        // A rescue that fails must not replace a bad reply with no reply at all.
+        console.warn('[genie] rescue reply failed', err instanceof Error ? err.message : err);
+      }
+
+      if (!spoke) {
+        reply = toolCalls.some((t) => !t.ok)
+          ? 'I could not complete that. Could you tell me a bit more about what you would like?'
+          : history.length > 1
+            ? 'Sorry -- that did not go through on my side. Could you say that again?'
+            : 'Let me know what you would like to order.';
+      }
     }
   }
+  /*
+   * One gate for every path above: whatever produced `reply`, the diner must not be shown the
+   * model's own deliberation. If that is all there was, fall back to a line that at least invites
+   * them to continue.
+   */
+  const spoken = stripReasoning(reply);
+  reply = spoken || 'Sorry -- I lost my thread there. Could you say that again?';
+
   emit({ type: 'message', text: reply });
 
   // A preview created this turn becomes "shown" now that the turn is over and the diner can read it.
