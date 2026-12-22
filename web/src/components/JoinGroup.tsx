@@ -116,8 +116,9 @@ export function JoinGroup({ code }: { code: string }) {
           Add what you want and the host pays and places it. No account needed.
         </p>
         <div className="field">
-          <label>Your name, so they know whose dish is whose</label>
+          <label htmlFor="join-name">Your name, so they know whose dish is whose</label>
           <input
+            id="join-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Asha"
@@ -176,7 +177,7 @@ export function JoinGroup({ code }: { code: string }) {
       {note && <div className="notice notice--info">{note}</div>}
 
       <div className="field">
-        <label>In the cart ({view.cart.items.length})</label>
+        <div className="group-label">In the cart ({view.cart.items.length})</div>
         {view.cart.items.length === 0 ? (
           <p className="footnote">Nothing yet. Add the first thing.</p>
         ) : (
@@ -204,7 +205,7 @@ export function JoinGroup({ code }: { code: string }) {
       </div>
 
       <div className="field">
-        <label>Add something</label>
+        <div className="group-label">Add something</div>
         {view.menu.map((d) => (
           <div className="line" key={d.dish_id}>
             <span>

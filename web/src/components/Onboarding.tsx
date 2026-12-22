@@ -79,8 +79,10 @@ export function Onboarding({ onReady }: Props) {
   const profileFields = (
     <>
       <div className="field">
-        <label>What do you eat?</label>
-        <div className="toggles">
+        <div className="group-label" id="ob-diet-label">
+          What do you eat?
+        </div>
+        <div className="toggles" role="group" aria-labelledby="ob-diet-label">
           {DIETS.map((d) => (
             <button
               key={d.value}
@@ -96,8 +98,10 @@ export function Onboarding({ onReady }: Props) {
       </div>
 
       <div className="field">
-        <label>Allergies, if any</label>
-        <div className="toggles">
+        <div className="group-label" id="ob-allergen-label">
+          Allergies, if any
+        </div>
+        <div className="toggles" role="group" aria-labelledby="ob-allergen-label">
           {ALLERGENS.map((a) => (
             <button
               key={a}
@@ -113,8 +117,8 @@ export function Onboarding({ onReady }: Props) {
       </div>
 
       <div className="field">
-        <label>City</label>
-        <select value={city} onChange={(e) => setCity(e.target.value)}>
+        <label htmlFor="ob-city">City</label>
+        <select id="ob-city" value={city} onChange={(e) => setCity(e.target.value)}>
           {CITIES.map((c) => (
             <option key={c}>{c}</option>
           ))}
@@ -122,8 +126,9 @@ export function Onboarding({ onReady }: Props) {
       </div>
 
       <div className="field">
-        <label>Usual budget per order (Rs)</label>
+        <label htmlFor="ob-budget">Usual budget per order (Rs)</label>
         <input
+          id="ob-budget"
           type="number"
           min={100}
           max={5000}
@@ -153,10 +158,12 @@ export function Onboarding({ onReady }: Props) {
       {step === 'auth' && (
         <>
           <div className="field">
-            <div className="toggles">
+            <div className="toggles" role="tablist" aria-label="Sign in or create an account">
               <button
                 type="button"
+                role="tab"
                 className="toggle"
+                aria-selected={mode === 'login'}
                 aria-pressed={mode === 'login'}
                 onClick={() => {
                   setMode('login');
@@ -167,7 +174,9 @@ export function Onboarding({ onReady }: Props) {
               </button>
               <button
                 type="button"
+                role="tab"
                 className="toggle"
+                aria-selected={mode === 'signup'}
                 aria-pressed={mode === 'signup'}
                 onClick={() => {
                   setMode('signup');
@@ -180,8 +189,9 @@ export function Onboarding({ onReady }: Props) {
           </div>
 
           <div className="field">
-            <label>Email</label>
+            <label htmlFor="ob-email">Email</label>
             <input
+              id="ob-email"
               type="email"
               autoComplete="email"
               value={email}
@@ -191,8 +201,11 @@ export function Onboarding({ onReady }: Props) {
           </div>
 
           <div className="field">
-            <label>{mode === 'signup' ? 'Password (8 characters or more)' : 'Password'}</label>
+            <label htmlFor="ob-password">
+              {mode === 'signup' ? 'Password (8 characters or more)' : 'Password'}
+            </label>
             <input
+              id="ob-password"
               type="password"
               autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
               value={password}

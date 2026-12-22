@@ -263,7 +263,7 @@ Checked only against something that was actually run, with the command that prov
 - [x] `place_order` provably impossible without a fresh, unused, matching confirmation id
       — `mcp:smoke` section 5: empty id, invented id, cart changed, wrong user, replay
 - [x] Allergen / diet / budget / closed / injection traps all fail closed, with tests naming each
-      — `mcp:smoke` sections 4, 6 and 8; 117 unit tests including the planted descriptions
+      — `mcp:smoke` sections 4, 6 and 8; 130 unit tests including the planted descriptions
 - [x] Order lifecycle PLACED → DELIVERED driven by the simulator, cancellation window honoured
       — `npm run lifecycle:smoke`, 14 assertions
 - [x] Genie: streaming, visible tool calls, live cart, one clarifying question, yes-gate
@@ -292,9 +292,12 @@ Checked only against something that was actually run, with the command that prov
 
 ### Known gaps, stated plainly
 
-- **The web UI has never been looked at.** It typechecks and builds clean (167 kB JS, 11 kB CSS)
-  and the server serves it, including the `/join/:code` page, but no screenshot exists. Voice and
-  the live cart panel are unverified in a real browser.
+- **The web UI has never been seen in a browser.** No browser would connect in this environment,
+  so it is verified the next best way: 13 component tests render onboarding and the group-order
+  join page in happy-dom and drive them, which caught two real defects -- every `<label>` was a
+  bare sibling of its input, so nothing was announced to a screen reader, and two controls on the
+  sign-in screen shared the accessible name "Log in". Both are fixed. What remains unverified is
+  everything a test cannot see: layout, the live cart panel, and voice in and out.
 - **Thirteen of forty intents were never measured.** The success rate is over the 27 that ran. The
   13 are the same seven templates the first 26 cover repeatedly, and each of those templates passed
   earlier in the same run — but that is an argument, not a measurement.

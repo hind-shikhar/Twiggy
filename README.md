@@ -412,7 +412,10 @@ MASTERPLAN.md               the plan this was built against
 ## Tests
 
 ```bash
-npm test     # 82 unit tests: safety, diet, injections, ETA, opening hours, confirmations, ask-vs-act
+npm test     # 130 unit tests across both workspaces:
+#   server (117) safety, diet, injections, ETA, opening hours, confirmations, ask-vs-act,
+#                the policy gate, Gemini schema translation, rate-limit classification
+#   web     (13)  onboarding and the group-order join page, rendered in happy-dom
 ```
 
 The injection suite asserts against the real dataset file and names the row it broke, and the
