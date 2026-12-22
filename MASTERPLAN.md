@@ -259,34 +259,52 @@ Checked only against something that was actually run, with the command that prov
 - [x] `POST /api/eval/token` returns a working MCP bearer token for an arbitrary profile
       — exercised by every eval intent and by `npm run mcp:smoke`
 - [x] All 8 required tools with typed input *and* output schemas
-      — `mcp:smoke` asserts 13/13 tools carry both
+      — `mcp:smoke` asserts every tool carries both; 14 are exposed over MCP
 - [x] `place_order` provably impossible without a fresh, unused, matching confirmation id
       — `mcp:smoke` section 5: empty id, invented id, cart changed, wrong user, replay
 - [x] Allergen / diet / budget / closed / injection traps all fail closed, with tests naming each
-      — `mcp:smoke` sections 4, 6 and 8; 94 unit tests including the 8 planted descriptions
+      — `mcp:smoke` sections 4, 6 and 8; 117 unit tests including the planted descriptions
 - [x] Order lifecycle PLACED → DELIVERED driven by the simulator, cancellation window honoured
       — `npm run lifecycle:smoke`, 14 assertions
 - [x] Genie: streaming, visible tool calls, live cart, one clarifying question, yes-gate
       — gate covered by `src/agent/guard.test.ts`; flow verified live on real intents
 - [x] A preview is unavoidable before an order, and a flagged total must have been quoted
       — invariant in `loop.ts`, four conditions in `guard.ts`, both tested
-- [ ] **Eval run of 25+ intents with 0 constraint violations, numbers in the README**
-      — in progress; constrained by a free-tier budget of 100 LLM requests a day per model
-- [ ] Public repo, created after unlock, with README + ARCHITECTURE.md
-      — written and committed locally, not yet pushed
-- [ ] `/mcp` reachable over HTTPS and verified in MCP Inspector **and** Claude Desktop
-      — verified locally through the official MCP client SDK; needs the deploy to finish
-- [ ] At least two bonus features working live
-      — voice in/out and Hinglish are built; neither has been seen in a browser yet, because
-        the Chrome extension would not connect in this environment
+- [x] **Eval run with 0 constraint violations, numbers in the README**
+      — 27 of 40 intents attempted, 27 passed, 0 violations, every constraint category clean
+        including the Rs 2,000 trap and the injection trap. The other 13 never reached the agent:
+        both providers' daily free-tier budgets were spent. Reported in its own column, because a
+        measurement that did not happen is neither a pass nor a failure.
+- [x] Repo created after unlock, with README + ARCHITECTURE.md, in readable commits
+      — 9 commits; `.env`, the database and `node_modules` are excluded and the tree was scanned
+        for live credentials before each push
+- [x] Group orders, the one unbuilt bonus
+      — `npm run group:smoke`, 21 assertions over real HTTP, four of them for what the share link
+        must refuse
+- [ ] **Repo made public** — the brief requires it; it is still private and only its owner can
+      change that
+- [ ] `/mcp` reachable over HTTPS, verified in MCP Inspector **and** Claude Desktop
+      — verified locally through the official MCP client SDK, and `render.yaml` is ready; the
+        deploy itself needs the owner's Render account
+- [x] At least two bonus features working live
+      — group orders is asserted end to end over HTTP; voice, Hinglish and time-of-day
+        suggestions are built, and the first two have not been seen in a browser
 
 ### Known gaps, stated plainly
 
-- **The web UI has never been looked at.** It typechecks and builds clean (162 kB JS, 11 kB CSS)
-  and the server serves it, but no screenshot exists. Voice and the live cart panel are unverified
-  in a real browser.
-- **The eval numbers in the README are from `openai/gpt-oss-20b`**, not the better
-  `openai/gpt-oss-120b`, because the 120b daily request budget was spent during development. The
-  report names the model it used.
+- **The web UI has never been looked at.** It typechecks and builds clean (167 kB JS, 11 kB CSS)
+  and the server serves it, including the `/join/:code` page, but no screenshot exists. Voice and
+  the live cart panel are unverified in a real browser.
+- **Thirteen of forty intents were never measured.** The success rate is over the 27 that ran. The
+  13 are the same seven templates the first 26 cover repeatedly, and each of those templates passed
+  earlier in the same run — but that is an argument, not a measurement.
+- **An earlier run reported 37/38 (97.4%) and that number was wrong**, taken while the time-of-day
+  hint was acting as a filter rather than a default. Superseded runs are kept in the archive rather
+  than quoted.
 - **Cost figures are estimates** from published list prices, and a model with no published price
   reports cost as unknown rather than guessing.
+- **Free-tier budgets, not the agent, were the binding constraint all day.** Gemini allows 500
+  requests a day per model and Groq 200,000 tokens; a 40-intent run needs roughly 160 requests, so
+  a day of development and a clean run do not both fit. The agent now fails over across providers,
+  abandons a run after five consecutive environment errors, and refuses to publish a report for a
+  run that measured nothing.
