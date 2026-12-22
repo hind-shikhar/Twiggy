@@ -171,19 +171,75 @@ reads it as licence to interrogate and a large one as licence to guess. So signa
 in code and the model is only told which branch it is on:
 
 ```
-yes/no          → act on the pending step
-already asked   → act (hard cap of ONE question per task)
-edit, no cart   → ask     ("make it two" cold)
-edit, has cart  → act     ("make it two" after a proposal)
-zero signals    → ask     ("something nice")
-any signal      → act
+yes/no            → act on the pending step
+already asked     → act (hard cap of ONE question per task)
+edit, no referent → ask     ("make it two" cold)
+edit, referent    → act     ("make it two" after a cart OR an offer)
+zero signals      → ask     ("something nice")
+any signal        → act
 ```
+
+**An offer is a referent, and for a while it was not.** This table said "after a proposal" from the
+start, but the code only ever counted the cart: `hasReferent` was set by `add_to_cart`,
+`update_cart_item` and `preview_order`, and by nothing else. So a turn that *recommends* a dish
+without adding it left nothing behind — and that turn is common, because a request whose
+constraints cannot all be met is answered by offering the nearest thing and asking. Genie did
+exactly that with *"order something spicy under 300"*: nothing in the catalogue met spice level 4,
+so it put forward **"Pani Puri (Regular) for Rs 92"**, added nothing, and asked. One turn later
+*"make it two"* — the brief's own example of a multi-turn edit — had no referent to attach to, and
+`clarify.ts` routed it to a question. Genie would ask "two of what?" about a dish it had named
+itself.
+
+An honest note on how this was found, because the first evidence was wrong. The transcript that
+prompted the investigation came from an ad-hoc script of mine that never sent `session_id`, so
+every turn opened a fresh session and *nothing* carried — not the referent, not the clarify count,
+not the pending confirmation. That made a far worse-looking bug: a bare "yes" appeared to build a
+two-item cart the diner had never seen. The web client and the eval harness both send the session
+id, so that symptom was never real. What survived scrutiny is the narrower gap above, which is
+visible in the code rather than in any transcript, and the tests below pin it directly.
+
+The fix records the offer. At the end of a turn that left the cart untouched, `offerInReply`
+compares the dishes the searches put in front of the model against the text the diner actually
+reads, and if **exactly one** is named it is kept as `state.offeredDish` and restated in the next
+turn's prompt alongside the dish id. Exactly one matters: *"would you prefer the Pani Puri or the
+Pav Bhaji?"* leaves no referent, and guessing which one a later "make it two" meant is worse than
+asking. Sizes of one dish collide on the name, so a price in the reply breaks that tie and
+ambiguity otherwise falls back to asking. Ten tests in `guard.test.ts` pin the behaviour, including
+the two-dish and no-dish cases and the clearing rules — once the dish is really in the cart, the
+cart is the referent again.
 
 Signals are cuisine, dish term, restaurant name, price ceiling, ETA ceiling, spice, meal
 reference, and a diet word *used as the order* ("jain food") rather than as self-description
 ("I am vegetarian"). That last distinction is why "jain food, gluten free" acts while "I'm
 vegetarian and allergic to peanuts" asks. On an `ask` turn the model is given **no tools at all**,
 so a clarifying turn provably cannot touch the cart.
+
+### What the prompt has to restate
+
+Only the prose of each turn is persisted, never the tool transcript: replaying tool results every
+turn would cost more than the conversation is worth. So anything the model must know across turns
+has to be put back into the system prompt by hand, and the list of what that is was discovered one
+live failure at a time.
+
+| Restated | The turn that proved it was needed |
+|---|---|
+| the pending confirmation id and total | *"yes go ahead"* read as a brand new request, and Genie started over |
+| a dish Genie offered but did not add | *"make it two"* came back as *"two of what?"* about a dish Genie had named itself |
+| **the contents of the cart** | with a Rs 92 Pani Puri in the cart, *"make it two"* produced **two Mysore Masala Dosas at Rs 686** |
+
+The last one is the sharpest, because the referent logic was already right: it correctly decided to
+act rather than ask. The model simply had never been told what the cart held, so it acted on a dish
+of its own choosing. The prompt now lists each line with its `dish_id` and says plainly to call
+`update_cart_item` on that id rather than adding the same dish twice, and to swap by setting a
+quantity to zero. With that in place the same turn returns `update_cart_item -> preview_order` and
+the cart becomes Pani Puri x2 at Rs 213, and *"swap the paneer for something less spicy"* — the
+brief's other named edit — replaces a spice-4 Kadai Paneer with a spice-1 Paneer Butter Masala and
+asks for a yes.
+
+One related correction fell out of it. `hasReferent` was session state while the cart belongs to the
+user, so a diner who left a cart and came back in a new chat was asked *"two of what?"* with the
+answer in front of them. The decision now treats a non-empty cart as a referent on its own, whatever
+the session remembers.
 
 ### The policy gate
 
@@ -411,6 +467,62 @@ It also pins down the quieter properties: an allergic diner is never shown the d
 quantity change cannot put a dish in a cart it was never added to, a direct add by id is refused
 with three safe alternatives rather than a bare no, and replaying a spent id does not buy a second
 dinner.
+
+## The web app: four surfaces, one path to an order
+
+Genie began as a single chat screen. That was faithful to the brief's headline -- order by talking
+-- and it quietly hid most of the system: the commerce API holds 120 restaurants and 3,000 dishes
+that the UI gave no way to see, order history was reachable only by asking mid-conversation, and
+diet and allergens were collected once at sign-up and then frozen. There are now four tabs, routed
+by about forty lines of `web/src/lib/router.ts` rather than React Router: four tabs and one dynamic
+route did not justify the dependency, and the server already answers every unknown path with
+`index.html`, so real paths work without a hash.
+
+The structural rule is the one that matters:
+
+**The UI has no route of its own into the cart.** The Add button on a menu row does not call
+`POST /api/cart/items`. It composes a sentence -- `add Kadai Paneer from Spice House 7` -- hands it
+to Genie and switches to the conversation. The cart sheet's buttons do the same, asking Genie to
+`place the order` or `empty my cart`. So every path to an order, whether the diner typed a sentence
+or tapped a card, runs through the same loop, the same policy gate, the same priced preview and the
+same yes. Making the UI richer added surfaces; it did not add a second way to spend money.
+
+**A tapped dish carries its id.** The sentence an Add button composes is
+`add Pani Puri (Special) (dish_id D2721) from Urban Junction 109`, and the id is the point. The
+diner tapped one specific row, so that choice is already made; leaving the agent to re-derive it
+from a name means a search, and a search can land elsewhere. It did -- asked to "add Pani Puri from
+Chaat House 49", `gpt-oss-120b` searched, read the menu and added a Chole Bhature. With the id in
+the sentence the same model calls `add_to_cart` directly with `dish_id D2721` and skips the search
+entirely: four tool calls became two, and the right dish arrives. The prompt carries the matching
+rule, but the id is what removes the guess.
+
+**Filters are the tool's parameters, not a second implementation.** The Browse chips map one-to-one
+onto `search_restaurants` arguments -- `spice_min=4`, `max_eta_minutes=30`, `min_rating=4.5`,
+`veg_only=true` -- and the filtering happens in the tool core. Nothing about a diner's diet or
+allergens is decided in the browser, so the page cannot disagree with the server about what is safe.
+"Spicy" is `spice_min=4` on the chip for the same reason it is `4` in the tool's description: the
+chip and the sentence "something spicy" must not drift apart.
+
+**A blocked dish keeps its place.** On a menu, a dish the diner cannot eat is drawn dimmed and
+struck through with the server's own sentence underneath and no Add button, and the header counts
+it: "9 of 12 dishes suit you." Dropping those rows would have been easier and is what most apps do.
+It would also hide the single most useful thing this system does at the exact moment it is doing
+it, and make a full menu look like a thin one.
+
+**The profile is live, and a change re-checks the cart.** Declaring an allergy on the You page
+writes to the profile every surface reads -- chat, menus and MCP tools alike -- and `preview_order`
+re-checks on the way through. A Peanut Chikki added before the allergy was declared is refused with
+`ALLERGEN_BLOCKED` the moment the diner says they are allergic. That is a property of where the
+check lives, not of the page: the gate sits in the tool core, so there is no ordering of events in
+which a stale cart slips past it.
+
+The web tests are component tests in happy-dom, read as a screen reader would read the page. They
+have now caught three real defects that review did not: every `<label>` was a bare sibling of its
+input, so nothing was announced; two controls on the sign-in screen shared the accessible name
+"Log in"; and the cart sheet's scrim and its X both answered to "Close cart", leaving one dialog
+with two identical controls. The tests written for the four pages all passed first time, so they
+are evidence rather than discoveries -- worth saying plainly, since a count that only ever grows is
+the kind of number that stops meaning anything.
 
 ## Group orders: the link is the capability
 

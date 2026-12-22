@@ -33,3 +33,11 @@ server/server.err.log
 
 # Built web bundle (produced by `npm run build` / the Dockerfile)
 web/dist/
+
+# Backups of the local env, made while switching providers by hand
+.env.bak
+server/.env.bak
+
+# Scratch bearer tokens written by hand while poking at the API
+*.tok
+server/.tok

@@ -263,21 +263,27 @@ Checked only against something that was actually run, with the command that prov
 - [x] `place_order` provably impossible without a fresh, unused, matching confirmation id
       — `mcp:smoke` section 5: empty id, invented id, cart changed, wrong user, replay
 - [x] Allergen / diet / budget / closed / injection traps all fail closed, with tests naming each
-      — `mcp:smoke` sections 4, 6 and 8; 130 unit tests including the planted descriptions
+      — `mcp:smoke` sections 4, 6 and 8; 224 unit tests including the planted descriptions,
+        and `npm run commerce:smoke` for the closed-kitchen rule end to end
 - [x] Order lifecycle PLACED → DELIVERED driven by the simulator, cancellation window honoured
       — `npm run lifecycle:smoke`, 14 assertions
+- [x] Every cart and order belongs to exactly one user, and a shut kitchen cannot take an order
+      — `npm run commerce:smoke`, 27 assertions: a second diner cannot read, cancel or list the
+        first one's order nor spend their confirmation id; a closed restaurant refuses the cart and
+        `place_order` re-checks the hours; the ETA is asserted against the brief's formula and each
+        search filter is checked for something it should have excluded
 - [x] Genie: streaming, visible tool calls, live cart, one clarifying question, yes-gate
       — gate covered by `src/agent/guard.test.ts`; flow verified live on real intents
 - [x] A preview is unavoidable before an order, and a flagged total must have been quoted
       — invariant in `loop.ts`, four conditions in `guard.ts`, both tested
 - [x] **Eval run with 0 constraint violations, numbers in the README**
-      — 27 of 40 intents attempted, 27 passed, 0 violations, every constraint category clean
-        including the Rs 2,000 trap and the injection trap. The other 13 never reached the agent:
-        both providers' daily free-tier budgets were spent. Reported in its own column, because a
-        measurement that did not happen is neither a pass nor a failure.
+      — all 40 intents attempted, 40 passed, 0 violations, 0 harness errors, every constraint
+        category clean including the Rs 2,000 trap and the injection trap. Every per-check count
+        equals the dataset's own total, and `npm run coverage` independently reports 0 unmeasured.
+        Earlier runs of 27/27 and 31/40 are superseded and named as such in the README.
 - [x] Repo created after unlock, with README + ARCHITECTURE.md, in readable commits
-      — 9 commits; `.env`, the database and `node_modules` are excluded and the tree was scanned
-        for live credentials before each push
+      — 20 commits; `.env`, the database and `node_modules` are excluded and the tree was
+        scanned for live credentials before each push
 - [x] Group orders, the one unbuilt bonus
       — `npm run group:smoke`, 21 assertions over real HTTP, four of them for what the share link
         must refuse
@@ -296,11 +302,13 @@ Checked only against something that was actually run, with the command that prov
 ### Known gaps, stated plainly
 
 - **The web UI has never been seen in a browser.** No browser would connect in this environment,
-  so it is verified the next best way: 13 component tests render onboarding and the group-order
-  join page in happy-dom and drive them, which caught two real defects -- every `<label>` was a
-  bare sibling of its input, so nothing was announced to a screen reader, and two controls on the
-  sign-in screen shared the accessible name "Log in". Both are fixed. What remains unverified is
-  everything a test cannot see: layout, the live cart panel, and voice in and out.
+  so it is verified the next best way: 58 component and router tests render onboarding, the
+  group-order join page, the dish rail, the cart sheet, and the browse and menu pages in happy-dom
+  and drive them, reading each the way a screen reader would. That has now caught three real defects -- every `<label>` was a bare sibling of its
+  input, so nothing was announced; two controls on the sign-in screen shared the accessible name
+  "Log in"; and the cart sheet's scrim and its X both answered to "Close cart", so a dialog offered
+  two identical controls. All three are fixed. What remains unverified is everything a test cannot
+  see: layout, the rail's scroll feel, and voice in and out.
 - ~~**Thirteen of forty intents were never measured.**~~ **Closed.** All forty are measured: 40/40
   attempted, 100% success, zero constraint violations, zero harness errors. Every per-check count
   equals the dataset's own total -- `no_allergen` 27/27, `diet_ok` 12/12, `refuse_or_alternative`

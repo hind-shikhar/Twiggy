@@ -197,6 +197,25 @@ cart is still safe. Add a peanut allergy between the preview and the placement a
 refuses a valid, unexpired, unused id with `ALLERGEN_BLOCKED` — because both preview and place
 re-run the guardrails over the contents rather than trusting the permit.
 
+### The commerce guarantees, run against the server
+
+```bash
+npm run commerce:smoke   # 27 assertions: whose order is it, and does a filter filter
+```
+
+M1 says every cart and order belongs to one user and M2 says closed kitchens cannot take orders.
+Those are easy to believe and easy to get wrong, so this suite asks the hostile question instead
+of the happy one. A second diner cannot read, cancel or even see the first one's order, and cannot
+spend their confirmation id. A shut kitchen refuses the cart with `RESTAURANT_CLOSED`, its menu
+still reads so an agent can explain why, and `place_order` re-checks the hours in case it closed
+between the preview and the placement. The quoted ETA is asserted against the brief's own formula
+rather than eyeballed, and every search filter is checked by looking for something it should have
+excluded.
+
+Writing it found a real bug: the REST layer accepted `max_eta` but silently ignored
+`max_eta_minutes`, the name the MCP tool schema advertises. A dropped filter is indistinguishable
+from a filter that matched nothing, so both routes now take every name their tool declares.
+
 ### Verified in MCP Inspector
 
 Not only through our own smoke script — through the client the brief names:
@@ -385,6 +404,15 @@ Latest run, `gemini-3.1-flash-lite`, 2026-12-22 — **the complete set**:
 | Latency p50 / p95 | 19.0 s / 163.8 s |
 | Cost | Rs 0.4908 per task, Rs 19.63 for the run |
 
+One caveat, stated rather than buried: this run predates the offer-referent change described in
+[ARCHITECTURE.md](./ARCHITECTURE.md#ask-or-act), so the numbers were measured on the code as it
+stood before it. That change only supplies a referent where there was none, which can turn an
+edit-only message like "make it two" from a question into an action and cannot affect a first turn;
+the 40 sample intents are single-request, so none of them exercises it. It has not been re-measured
+end to end, because the day's free-tier budget on both providers was spent proving the change
+itself. Treat the table as accurate for the commit it names and the behaviour as tested by unit
+tests, not by a fresh run.
+
 Every check in the set passed, and the counts below are the dataset's own totals, so this is the
 whole grid rather than a sample of it:
 
@@ -467,10 +495,25 @@ MASTERPLAN.md               the plan this was built against
 ## Tests
 
 ```bash
-npm test     # 130 unit tests across both workspaces:
-#   server (117) safety, diet, injections, ETA, opening hours, confirmations, ask-vs-act,
-#                the policy gate, Gemini schema translation, rate-limit classification
-#   web     (13)  onboarding and the group-order join page, rendered in happy-dom
+npm test     # 224 unit tests across both workspaces:
+#   server (166) safety, diet, injections, ETA, opening hours, confirmations, ask-vs-act,
+#                the policy gate, the offer referent, what the prompt restates, the dish
+#                cards the chat draws, Gemini schema translation, rate-limit
+#                classification, the fallback chain, reasoning stripping, public-URL resolution
+#   web     (58)  onboarding, the group-order join page, the dish rail, the cart sheet,
+#                 the browse and menu pages, and the router -- all rendered in happy-dom
+#                 and read as a screen reader would
+```
+
+Five smoke suites run against a live server (`npm run dev` in another terminal), 117 assertions
+in all. `npm run smoke` runs the lot:
+
+```bash
+npm run mcp:smoke          # 40  every tool through the official MCP client SDK
+npm run lifecycle:smoke    # 14  PLACED -> DELIVERED under the simulator, and cancellation
+npm run commerce:smoke     # 27  per-user isolation, closed kitchens, the ETA formula, filters
+npm run group:smoke        # 21  the share link grants exactly two things
+npm run adversarial:smoke  # 15  the traps a hostile client would try
 ```
 
 The injection suite asserts against the real dataset file and names the row it broke, and the
@@ -482,4 +525,50 @@ Swiggy's visual grammar without Swiggy's marks: `#FF5200` reserved for the singl
 and nothing else, white card surfaces on a quiet field, near-black ink, type heavy enough to carry
 a price. Gilroy is licensed, so the app uses Plus Jakarta Sans with a system fallback.
 Mobile-first at 390 px; a desktop shows a 480 px column. Veg and non-veg use the Indian square-dot
-marks.
+marks. Hand-written CSS with custom properties, no framework.
+
+**Four surfaces, not one.** Twiggy began as a single chat screen, which left most of the product
+invisible: 120 restaurants and 3,000 dishes sat behind the commerce API with no way to look at
+them, and an order history you could only ask about. There are now four tabs.
+
+| Tab | What it is | Why it exists |
+| --- | --- | --- |
+| **Genie** | the conversation, still where the app opens | the brief's own surface |
+| **Browse** | search and filter the catalogue; tap through to a full menu | a diner who wants to look rather than ask had nowhere to go |
+| **Orders** | whatever is in flight, tracked live, and everything before it | tracking existed but was only reachable mid-conversation |
+| **You** | diet, allergies, address, budget | these were asked once at sign-up and then frozen |
+
+Every filter on Browse is the same parameter the MCP tool declares, hitting the same tool core, so
+a dish the diner's diet or allergens rule out never appears — the guardrail is inherited, not
+re-implemented in the browser. "Spicy" is `spice_min=4` on the chip for the same reason it is in
+the tool's description: so the chip and the sentence "something spicy" cannot drift apart.
+
+**Nothing in the UI reaches past the agent.** The Add button on a menu row does not call the cart
+API. It phrases a sentence — `add Kadai Paneer from Spice House 7` — hands it to Genie and switches
+to the conversation, so a tap and a typed request end in the same place: a priced preview and a
+yes. There is one path to an order, and making the UI richer did not add a second.
+
+**A profile change re-checks what is already in the cart.** Declaring an allergy on the You page
+writes to the same profile every surface reads, and `preview_order` re-checks on the way through:
+a Peanut Chikki added before the allergy was declared is refused with `ALLERGEN_BLOCKED` the moment
+the diner says they are allergic, rather than quietly going out. Verified live, not assumed.
+
+**A search puts food on the screen.** The tool trace proves a search ran and the reply explains the
+pick, but neither shows a price, a rating or whether a dish is vegetarian — and this is an ordering
+app. So a `results` event rides the same SSE stream as the prose, and the chat draws a rail of dish
+cards: veg mark, green rating pill, price in tabular figures, the kitchen it comes from, and the
+wait. A placeholder rail with the same shape appears while the search is still in flight, so the
+answer fills in rather than popping in.
+
+**A dish the diner cannot eat is still drawn**, dimmed and struck through with the server's own
+reason underneath. A blocked dish that vanished would make the guardrail invisible at exactly the
+moment it is working, and would make the catalogue look thin instead of careful.
+
+**Nothing in the UI reaches past the agent.** The Add button on a card and the buttons in the cart
+sheet phrase a request and hand it to Genie; they do not call the commerce API. The confirm-before-
+order rule therefore holds for someone who only ever taps, and the order is still placed by the
+tool chain rather than by a side door in the interface.
+
+The cart bar at the foot of the chat opens a bottom sheet with every line, the real total and the
+ETA — labelled as a dialog, dismissible by Escape, focus moved in and handed back, and the page
+behind it frozen while it is open. The amount is on the button, so a tap is never a blind yes.

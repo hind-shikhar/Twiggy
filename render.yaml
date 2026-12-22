@@ -53,12 +53,14 @@ services:
         value: 20
       - key: LLM_PROVIDER
         value: gemini
-      # Measured available 4/4 on a day when gemini-3-flash-preview answered 0/4 and the 3.5 lite
-      # models were out of quota. Model names move; check server/.env.example before changing it.
+      # Answered 200 on 2026-12-22 when both 3.5-lite names were out of quota. Model availability
+      # moves week to week; check server/.env.example for the latest probe before changing it.
       - key: GEMINI_MODEL
         value: gemini-3.1-flash-lite
+      # A different model, deliberately: Gemini's 500-a-day budget is per model, so a fallback
+      # that names the primary buys nothing. Cross-vendor failover to Groq is the next step down.
       - key: GEMINI_FALLBACK_MODEL
-        value: gemini-3.1-flash-lite
+        value: gemini-3.5-flash-lite
       - key: GEMINI_API_KEY
         sync: false
       # Cross-provider fallback: used only when Gemini's daily budget is spent.
