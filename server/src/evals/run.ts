@@ -841,7 +841,18 @@ async function main() {
    * false one, which is the exact failure this harness is supposed to make impossible. It
    * happened once; hence the guard.
    */
-  if (summary.attempted === 0 && results.length > 0) {
+  /*
+   * A targeted re-run is a debugging tool, not a report. Publishing it overwrites the headline
+   * with a number that is true of two cherry-picked intents and misleading about everything else:
+   * this guard exists because a --id 5,15 run did exactly that, replacing a 40-intent result with
+   * "2/2 attempted (100%)". The archive under runs/ still gets every run, targeted or not.
+   */
+  if (only) {
+    console.log(
+      `\n  Not writing RESULTS.md: this was a targeted run of ${selected.length} intent(s).` +
+        `\n  The full report is written only by a full run. This one is archived under runs/.\n`,
+    );
+  } else if (summary.attempted === 0 && results.length > 0) {
     console.log(
       `\n  Not writing RESULTS.md: no intent reached the agent, so there is nothing to report.\n` +
         `  The previous report stands. This run is archived at runs/${stamp}.json.\n`,

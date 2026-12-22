@@ -71,6 +71,9 @@ function cleanSchema(schema: unknown): unknown {
  * on a day when every other model's daily quota is spent, retrying the one with quota left beats
  * failing over to one with none. Six attempts with exponential backoff, capped at 20s.
  */
+/** Past this, a "wait then retry" is a budget rather than a throttle, whatever it is called. */
+const WAIT_IS_A_BUDGET_SECONDS = 120;
+
 const MAX_UNAVAILABLE_RETRIES = 6;
 
 /** A malformed tool call is the model's slip, not the request's; two re-rolls clear it. */
@@ -94,8 +97,27 @@ const TRANSPORT_RETRIES = 2;
  * run its last 29 intents and 88 pointless retries -- about a minute of sleeping per intent for a
  * quota that was gone. The same bug, in the same shape, in the second provider.
  */
-function isDailyQuotaExhausted(body: string): boolean {
-  return /per day|free_tier_requests|requests per day/i.test(body);
+export function retryDelaySeconds(body: string): number | null {
+  const m = /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(body);
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * A spent daily budget, as opposed to a per-minute throttle wearing the same 429.
+ *
+ * `free_tier_requests` used to be in this test, and it is wrong: Gemini puts that string in the
+ * per-MINUTE metric name too, so a throttle that clears in half a minute was being reported as
+ * "no requests left today" and the provider failed over instead of waiting. The run that exposed
+ * it is the proof -- intents 24 to 28 succeeded minutes after three intents were written off for a
+ * spent daily quota, and a spent day does not un-spend itself.
+ *
+ * So: an explicit per-day marker, or the structural signal that works whatever the wording --
+ * a wait measured in minutes is a budget, however the provider labels it.
+ */
+export function isDailyQuotaExhausted(body: string): boolean {
+  if (/per\s?day|perday/i.test(body)) return true;
+  const wait = retryDelaySeconds(body);
+  return wait !== null && wait > WAIT_IS_A_BUDGET_SECONDS;
 }
 
 export class GeminiProvider implements LlmProvider {
@@ -238,7 +260,9 @@ export class GeminiProvider implements LlmProvider {
        * sibling model is usually busy for the same reason at the same moment.
        */
       if (res.status === 429 && isDailyQuotaExhausted(text)) {
-        console.warn(`[gemini] daily free-tier quota spent for ${this.model}; needs another model`);
+        console.warn(
+          `[gemini] daily free-tier quota spent for ${this.model}; needs another model: ${text.slice(0, 220)}`,
+        );
         // retryable: true so the loop fails over -- another model has its own daily quota.
         throw new LlmError(
           `gemini has no free-tier requests left today for ${this.model}: ${text.slice(0, 300)}`,
@@ -248,9 +272,18 @@ export class GeminiProvider implements LlmProvider {
       }
 
       if ((res.status === 503 || res.status === 429) && attempt < MAX_UNAVAILABLE_RETRIES) {
-        const ms = Math.min(2 ** attempt * 4000 + Math.random() * 1000, 20_000);
+        /*
+         * When the provider says how long to wait, believe it rather than guessing: a throttle
+         * that states 28s is not cleared by backing off 4s and burning an attempt. Only for a
+         * throttle, though -- a 503 overload has no stated delay and nothing to honour.
+         */
+        const stated = retryDelaySeconds(text);
+        const ms =
+          stated !== null && stated <= WAIT_IS_A_BUDGET_SECONDS
+            ? stated * 1000 + Math.random() * 1000
+            : Math.min(2 ** attempt * 4000 + Math.random() * 1000, 20_000);
         console.warn(
-          `[gemini] ${this.model} unavailable (${res.status}); retrying in ${Math.round(ms / 1000)}s (attempt ${attempt + 1})`,
+          `[gemini] ${this.model} ${res.status === 429 ? 'throttled' : 'unavailable'} (${res.status}); retrying in ${Math.round(ms / 1000)}s (attempt ${attempt + 1})`,
         );
         await new Promise((resolve) => setTimeout(resolve, ms));
         if (signal?.aborted) throw new LlmError('Request aborted while waiting on Gemini.', res.status, false);

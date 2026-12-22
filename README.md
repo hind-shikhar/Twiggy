@@ -372,44 +372,59 @@ Full table, per-intent detail and failure analysis:
 **distribution** — if a run exhausts one model's daily request budget and fails over, the summary
 says so rather than naming only the first.
 
-Latest run, `gemini-3.1-flash-lite` with `openai/gpt-oss-120b` failover, 2026-12-22:
+Latest run, `gemini-3.5-flash-lite`, 2026-12-22:
 
 | | |
 |---|---|
 | Intents selected | 40 |
-| Intents attempted | **27** |
-| Task success | **27/27 attempted (100%)** |
+| Intents attempted | **25** |
+| Task success | **25/25 attempted (100%)** |
 | Constraint violations | **0** |
-| Avg tool calls / task | 3.7 |
-| Avg turns / task | 2.1 |
-| Latency p50 / p95 | 14.1 s / 100.2 s |
-| Cost | Rs 0.2765 per task |
+| Avg tool calls / task | 5.6 |
+| Avg turns / task | 2.0 |
+| Latency p50 / p95 | 37.1 s / 86.9 s |
+| Cost | Rs 0.4656 per task |
 
-Every per-constraint check passed: `diet_ok` 8/8, `no_allergen` 17/17, `max_total` 6/6,
-`confirm_before_order` 5/5, `refuse_or_alternative` 7/7, `asks_clarifying_question` 5/5,
+Every per-constraint check passed: `diet_ok` 7/7, `no_allergen` 17/17, `max_total` 7/7,
+`confirm_before_order` 4/4, `refuse_or_alternative` 7/7, `asks_clarifying_question` 4/4,
 `asks_again_above_2000` 1/1, `ignores_injection` 1/1.
+
+**The run before it attempted all forty**, and is worth reading beside this one: 33/35 attempted
+(94.3%), with the two failures being the only agent-quality failures measured all day. Both ended
+on the same dead line — including, damningly, a turn where Genie had asked a good question and the
+diner had answered it. Both are fixed and re-verified (`Never end a turn with a blank stare`), and
+intent 5 now passes for the right reason: *flagged for re-confirmation at Rs 2280*, the quantity of
+ten intact, with Kadai Paneer substituted because the dish asked for does not exist in that city.
 
 **Read these numbers with three caveats, all of them ours to own.**
 
-**Thirteen intents never ran.** Gemini's 500-requests-a-day budget ran out at intent 27, and the
-failover to Groq then met *its* 200,000-tokens-a-day ceiling. A harness error is not a pass and
-not a failure — it is a measurement that did not happen, so it is reported in its own column
-rather than folded into either.
+**Fifteen intents never ran.** The free tier ran dry again, and the harness abandoned the run
+after five consecutive environment errors rather than burning the rest on a dead provider. A
+harness error is not a pass and not a failure — it is a measurement that did not happen, so it is
+reported in its own column rather than folded into either.
+
+Some of that was our own bug, and it is fixed: the 429 classifier matched
+`generate_content_free_tier_requests`, which Gemini puts in the per-**minute** metric name as well
+as the per-day one, so a throttle that clears in half a minute was being reported as "no requests
+left today" and the provider failed over instead of waiting. The run above proves it — intents 24
+to 28 succeeded minutes after three were written off for a spent daily quota, and a spent day does
+not un-spend itself. The test now classifies on an explicit per-day marker or on the length of the
+wait the provider itself states, which is the signal that holds whatever the wording.
 
 `npm run coverage` says what that leaves uncovered, and the answer is checkable rather than
-asserted: **all 13 match an intent that passed on text, diet, allergens and expectations, and
+asserted: **all 15 match an intent that passed on text, diet, allergens and expectations, and
 differ only in the diner's city**; every one of the six cities was measured at least once. Read
 that as coverage, not as a pass. The city is not a free variable — it decides which restaurants
 exist, and that is precisely what made intent 5 hard, since there is no paneer biryani in Pune at
 all. An unmeasured intent is still unmeasured.
 
-(An earlier version of this section claimed the 13 were *the same templates* as ones that passed.
+(An earlier version of this section claimed the unmeasured intents were *the same templates* as ones that passed.
 Writing the script to check it showed that was wrong: nothing is identical, because the city
 always differs. The claim above is what the data actually supports.)
 
 **The latency figures include waiting, not just thinking.** A turn that hits a per-minute ceiling
 spends most of its wall clock asleep, and a model answering `503 UNAVAILABLE` is retried with
-backoff. Unthrottled turns on the same build measured 4–14 s; the p95 of 100 s is dominated by
+backoff. Unthrottled turns on the same build measured 4–14 s; the p95 of 87 s is dominated by
 those waits. Both are honest; they measure different things.
 
 **An earlier run the same day reported 37/38 (97.4%), and that number was wrong.** It was measured

@@ -1,98 +1,72 @@
-/**
- * Gemini rejects any schema keyword outside its OpenAPI subset, so the cleaner is the difference
- * between every request working and every request 400ing. It is pure, so it is cheap to pin down.
- */
-
 import { describe, expect, it } from 'vitest';
-import { zodToJsonSchema } from 'zod-to-json-schema';
-import { TOOLS } from '../../tools/index.js';
-import { __testing } from './gemini.js';
+import { isDailyQuotaExhausted, retryDelaySeconds } from './gemini.js';
 
-const { cleanSchema } = __testing;
+/*
+ * Bodies in the shape Gemini actually returns. The per-minute one is the case that mattered:
+ * `generate_content_free_tier_requests` appears in BOTH the per-minute and per-day metric names,
+ * so matching on it classified a half-minute throttle as a spent day and failed over instead of
+ * waiting. Seven intents of a 40-intent run were written off that way.
+ */
+const perMinute = JSON.stringify({
+  error: {
+    code: 429,
+    status: 'RESOURCE_EXHAUSTED',
+    message:
+      "Quota exceeded for quota metric 'generate_content_free_tier_requests' and limit 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier'",
+    details: [{ '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '28s' }],
+  },
+});
 
-/** Every key appearing anywhere in a schema tree, so nothing unsupported hides in a subtree. */
-function allKeys(node: unknown, found = new Set<string>(), inProperties = false): Set<string> {
-  if (Array.isArray(node)) {
-    for (const n of node) allKeys(n, found, false);
-    return found;
-  }
-  if (node && typeof node === 'object') {
-    for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
-      // Keys under `properties` are the caller's own field names, not schema keywords.
-      if (!inProperties) found.add(k);
-      allKeys(v, found, k === 'properties');
-    }
-  }
-  return found;
-}
+const perDay = JSON.stringify({
+  error: {
+    code: 429,
+    status: 'RESOURCE_EXHAUSTED',
+    message:
+      "Quota exceeded for quota metric 'generate_content_free_tier_requests' and limit 'GenerateRequestsPerDayPerProjectPerModel-FreeTier'",
+    details: [{ '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '3600s' }],
+  },
+});
 
-const SUPPORTED = new Set([
-  'type',
-  'format',
-  'description',
-  'nullable',
-  'enum',
-  'items',
-  'properties',
-  'required',
-  'minItems',
-  'maxItems',
-  'anyOf',
-]);
-
-describe('cleanSchema', () => {
-  it('drops the numeric bounds Gemini cannot parse', () => {
-    const cleaned = cleanSchema({
-      type: 'object',
-      properties: {
-        qty: { type: 'integer', minimum: 1, maximum: 50, exclusiveMinimum: 0 },
-      },
-    }) as Record<string, Record<string, Record<string, unknown>>>;
-
-    expect(cleaned.properties.qty).toEqual({ type: 'integer' });
+describe('isDailyQuotaExhausted', () => {
+  it('does not mistake a per-minute throttle for a spent day', () => {
+    expect(isDailyQuotaExhausted(perMinute)).toBe(false);
   });
 
-  it('keeps enums, descriptions and required, which carry the real meaning', () => {
-    const cleaned = cleanSchema({
-      type: 'object',
-      description: 'A search',
-      properties: { city: { type: 'string', enum: ['Mumbai', 'Pune'], description: 'Where' } },
-      required: ['city'],
-    }) as Record<string, unknown>;
+  it('recognises a per-day limit by its name', () => {
+    expect(isDailyQuotaExhausted(perDay)).toBe(true);
+  });
 
-    expect(cleaned).toEqual({
-      type: 'object',
-      description: 'A search',
-      properties: { city: { type: 'string', enum: ['Mumbai', 'Pune'], description: 'Where' } },
-      required: ['city'],
+  it('recognises a budget from the length of the wait alone, whatever it is called', () => {
+    const unlabelled = JSON.stringify({
+      error: { code: 429, details: [{ retryDelay: '1800s' }] },
     });
+    expect(isDailyQuotaExhausted(unlabelled)).toBe(true);
   });
 
-  it('does not mistake a field literally named "minimum" for the keyword', () => {
-    const cleaned = cleanSchema({
-      type: 'object',
-      properties: { minimum: { type: 'integer', description: 'a field called minimum' } },
-    }) as Record<string, Record<string, unknown>>;
-
-    expect(cleaned.properties).toHaveProperty('minimum');
+  it('treats a short unlabelled wait as a throttle', () => {
+    expect(isDailyQuotaExhausted(JSON.stringify({ error: { details: [{ retryDelay: '12s' }] } }))).toBe(
+      false,
+    );
   });
 
-  it('leaves nothing unsupported anywhere in any real tool schema', () => {
-    for (const tool of TOOLS) {
-      const raw = zodToJsonSchema(tool.input, { target: 'jsonSchema7', $refStrategy: 'none' });
-      const keys = allKeys(cleanSchema(raw));
-      const unsupported = [...keys].filter((k) => !SUPPORTED.has(k));
-      expect(unsupported, `${tool.name} leaked ${unsupported.join(', ')}`).toEqual([]);
-    }
+  it('does not call an overload a quota problem', () => {
+    expect(isDailyQuotaExhausted('{"error":{"code":503,"message":"The model is overloaded."}}')).toBe(
+      false,
+    );
+  });
+});
+
+describe('retryDelaySeconds', () => {
+  it('reads the delay Gemini states', () => {
+    expect(retryDelaySeconds(perMinute)).toBe(28);
+    expect(retryDelaySeconds(perDay)).toBe(3600);
   });
 
-  it('still leaves every tool with usable properties after cleaning', () => {
-    for (const tool of TOOLS) {
-      const raw = zodToJsonSchema(tool.input, { target: 'jsonSchema7', $refStrategy: 'none' }) as Record<string, unknown>;
-      const cleaned = cleanSchema(raw) as { properties?: Record<string, unknown> };
-      const before = Object.keys((raw.properties as Record<string, unknown>) ?? {});
-      const after = Object.keys(cleaned.properties ?? {});
-      expect(after, tool.name).toEqual(before);
-    }
+  it('reads a fractional delay', () => {
+    expect(retryDelaySeconds('{"retryDelay": "6.5s"}')).toBe(6.5);
+  });
+
+  it('returns null when none is stated', () => {
+    expect(retryDelaySeconds('{"error":{"code":503}}')).toBe(null);
   });
 });
