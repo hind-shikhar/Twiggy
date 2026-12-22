@@ -47,6 +47,16 @@ export interface GenieState {
   statedBudget: number | null;
   /** A quantity the diner stated in words ("10 paneer biryanis"), for the current turn. */
   statedQty: number | null;
+  /**
+   * The dish Genie itself put forward last turn without adding it -- "would you like the Pani
+   * Puri for Rs 92?".
+   *
+   * An offer is a referent. Without this, a turn that recommends a dish and asks about it leaves
+   * nothing behind, so the brief's own example of a multi-turn edit -- "make it two" -- came back
+   * as "two of what?" one turn after Genie had named the thing itself. A yes was no better: with
+   * no cart and no offer on record it was free to assemble something the diner had never seen.
+   */
+  offeredDish: { dish_id: string; name: string; price: number } | null;
 }
 
 export function emptyState(): GenieState {
@@ -64,7 +74,138 @@ export function emptyState(): GenieState {
     pendingTotalShown: false,
     statedBudget: null,
     statedQty: null,
+    offeredDish: null,
   };
+}
+
+/** A dish as Genie would put it forward: enough to add it again without searching. */
+export interface OfferedDish {
+  dish_id: string;
+  name: string;
+  price: number;
+}
+
+/**
+ * A dish as the diner should see it: enough to render a card without another round trip.
+ *
+ * Wider than OfferedDish because the chat shows the food, not just a sentence about it. The ETA
+ * is the restaurant's, since that is what the diner waits for.
+ */
+export interface DishCard {
+  dish_id: string;
+  name: string;
+  price: number;
+  rating: number;
+  veg_type: string;
+  spice_level: number;
+  restaurant_id: string;
+  restaurant_name: string;
+  eta_minutes: number | null;
+  blocked_reason: string | null;
+}
+
+/**
+ * The dishes a search put in front of the diner, as cards.
+ *
+ * Blocked dishes are carried through with their reason rather than dropped: a menu that silently
+ * omits what someone cannot eat looks like a thin menu, and the refusal is the interesting part.
+ */
+export function dishCardsInResult(name: string, result: unknown): DishCard[] {
+  const r = (result ?? {}) as Record<string, unknown>;
+  const out: DishCard[] = [];
+  const push = (d: unknown, restaurant: { id?: string; name?: string; eta?: number | null }) => {
+    const x = d as Record<string, unknown> | null;
+    if (!x || typeof x.dish_id !== 'string' || typeof x.name !== 'string' || typeof x.price !== 'number') return;
+    out.push({
+      dish_id: x.dish_id,
+      name: x.name,
+      price: x.price,
+      rating: typeof x.rating === 'number' ? x.rating : 0,
+      veg_type: typeof x.veg_type === 'string' ? x.veg_type : 'veg',
+      spice_level: typeof x.spice_level === 'number' ? x.spice_level : 0,
+      restaurant_id: String(x.restaurant_id ?? restaurant.id ?? ''),
+      restaurant_name: String(x.restaurant_name ?? restaurant.name ?? ''),
+      eta_minutes: restaurant.eta ?? null,
+      blocked_reason: typeof x.blocked_reason === 'string' ? x.blocked_reason : null,
+    });
+  };
+
+  if (name === 'search_restaurants' && Array.isArray(r.results)) {
+    for (const hit of r.results as Record<string, unknown>[]) {
+      const where = {
+        id: typeof hit?.restaurant_id === 'string' ? hit.restaurant_id : undefined,
+        name: typeof hit?.name === 'string' ? hit.name : undefined,
+        eta: typeof hit?.eta_minutes === 'number' ? hit.eta_minutes : null,
+      };
+      const dishes = hit?.matched_dishes;
+      if (Array.isArray(dishes)) for (const d of dishes) push(d, where);
+    }
+  }
+  if (name === 'search_dishes' && Array.isArray(r.dishes)) {
+    for (const d of r.dishes as unknown[]) push(d, {});
+  }
+  if (name === 'get_menu' && Array.isArray(r.dishes)) {
+    const rest = r.restaurant as Record<string, unknown> | undefined;
+    const where = {
+      id: typeof rest?.restaurant_id === 'string' ? rest.restaurant_id : undefined,
+      name: typeof rest?.name === 'string' ? rest.name : undefined,
+      eta: typeof rest?.eta_minutes === 'number' ? rest.eta_minutes : null,
+    };
+    for (const d of r.dishes as unknown[]) push(d, where);
+  }
+  return out;
+}
+
+/** Every dish a search-style result put in front of the model this turn. */
+export function dishesInResult(name: string, result: unknown): OfferedDish[] {
+  const r = (result ?? {}) as Record<string, unknown>;
+  const out: OfferedDish[] = [];
+  const push = (d: unknown) => {
+    const x = d as Record<string, unknown> | null;
+    if (x && typeof x.dish_id === 'string' && typeof x.name === 'string' && typeof x.price === 'number') {
+      out.push({ dish_id: x.dish_id, name: x.name, price: x.price });
+    }
+  };
+  if (name === 'search_restaurants' && Array.isArray(r.results)) {
+    for (const hit of r.results as Record<string, unknown>[]) {
+      const dishes = hit?.matched_dishes;
+      if (Array.isArray(dishes)) dishes.forEach(push);
+    }
+  }
+  if ((name === 'search_dishes' || name === 'get_menu') && Array.isArray(r.dishes)) {
+    (r.dishes as unknown[]).forEach(push);
+  }
+  return out;
+}
+
+/** The parenthetical is a size, and replies drop it: "Pani Puri (Regular)" is written "Pani Puri". */
+function baseName(name: string): string {
+  return name.replace(/\s*\([^)]*\)\s*$/, '').trim().toLowerCase();
+}
+
+/**
+ * The one dish a reply put forward, or null if it named none or several.
+ *
+ * Several is deliberately null: "would you like the samosa or the dosa?" leaves no referent, and
+ * guessing which one a later "make it two" meant is worse than asking.
+ */
+export function offerInReply(reply: string, candidates: OfferedDish[]): OfferedDish | null {
+  const hay = reply.toLowerCase();
+  const byId = new Map<string, OfferedDish>();
+  for (const d of candidates) {
+    const base = baseName(d.name);
+    // Two characters would match half the menu; four is enough to mean something.
+    if (base.length >= 4 && hay.includes(base)) byId.set(d.dish_id, d);
+  }
+  if (byId.size === 1) return [...byId.values()][0];
+  if (byId.size > 1) {
+    // Sizes of one dish collide on the base name. The price in the reply breaks the tie.
+    const priced = [...byId.values()].filter((d) =>
+      hay.replace(/[,\s\u00a0\u202f]/g, '').includes(String(Math.round(d.price))),
+    );
+    if (priced.length === 1) return priced[0];
+  }
+  return null;
 }
 
 export interface GateDecision {
@@ -265,10 +406,13 @@ export function applyToolOutcome(
     state.pendingHighValue = false;
     state.previewShownInEarlierTurn = false;
     state.hasReferent = false;
+    state.offeredDish = null;
   }
 
   if (name === 'add_to_cart' || name === 'update_cart_item') {
     state.hasReferent = true;
+    // The cart is the referent now; the offer has been taken up.
+    state.offeredDish = null;
     // The turn now owes the diner a preview; the loop will not let it end without one.
     state.cartTouchedThisTurn = true;
     // Any cart change invalidates a preview the diner has already seen.
@@ -280,6 +424,7 @@ export function applyToolOutcome(
 
   if (name === 'clear_cart') {
     state.hasReferent = false;
+    state.offeredDish = null;
     state.pendingConfirmationId = null;
     state.previewShownInEarlierTurn = false;
   }

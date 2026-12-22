@@ -96,41 +96,45 @@ export function buildProvider(modelOverride?: string): LlmProvider {
 }
 
 /** The second model the loop tries when the primary keeps emitting malformed tool arguments. */
-export function buildFallbackProvider(): LlmProvider | null {
+/**
+ * Every provider worth trying after the primary, in the order to try them.
+ *
+ * This returns a chain rather than one provider, and that is the whole point. It used to return a
+ * single fallback, picking the first branch that matched -- which meant that whenever a sibling
+ * model was configured, the cross-vendor step below was unreachable. So the only fallback Twiggy
+ * ever had was the one kind that is worth nothing: a same-vendor model, sharing the same daily
+ * quota, guaranteed to be exhausted at the moment the primary is.
+ *
+ * The order matters. A sibling first, because a model of the same family answering a UNAVAILABLE
+ * spike is the common case and the quality is closest. Then the other vendor, whose allowance is
+ * entirely separate. Evals report the model as a distribution, so a run that crosses vendors says
+ * so rather than quietly averaging two models together.
+ */
+export function buildFallbackChain(): LlmProvider[] {
+  const chain: LlmProvider[] = [];
   try {
     if (env.llmProvider === 'groq' && env.groqFallbackModel !== env.groqModel) {
-      return groq(env.groqFallbackModel);
+      chain.push(groq(env.groqFallbackModel));
     }
-    /*
-     * Gemini needs one too. Its newest flash models answer UNAVAILABLE ("experiencing high
-     * demand") often enough that a run without a fallback is a coin toss, and a lite model that
-     * answers beats a better one that does not.
-     */
-    if (env.llmProvider === 'gemini' && env.geminiFallbackModel !== env.geminiModel) {
-      if (!env.geminiApiKey) return null;
-      return new GeminiProvider(
-        env.geminiApiKey,
-        env.geminiFallbackModel,
-        GEMINI_PRICING[env.geminiFallbackModel],
+    if (env.llmProvider === 'gemini' && env.geminiFallbackModel !== env.geminiModel && env.geminiApiKey) {
+      chain.push(
+        new GeminiProvider(
+          env.geminiApiKey,
+          env.geminiFallbackModel,
+          GEMINI_PRICING[env.geminiFallbackModel],
+        ),
       );
     }
 
-    /*
-     * Last resort: the other vendor.
-     *
-     * A sibling model shares its vendor's daily quota, so once that quota is spent a same-vendor
-     * fallback is worth nothing -- which is exactly how three eval runs died. A different vendor
-     * has a separate allowance, and a weaker model that answers beats a better one that is out of
-     * budget. Evals report the model as a distribution, so a run that crosses vendors says so.
-     */
-    if (env.llmProvider === 'gemini' && env.groqApiKey) return groq(env.groqModel);
+    // The other vendor, with its own separate allowance.
+    if (env.llmProvider === 'gemini' && env.groqApiKey) chain.push(groq(env.groqModel));
     if (env.llmProvider === 'groq' && env.geminiApiKey) {
-      return new GeminiProvider(env.geminiApiKey, env.geminiModel, GEMINI_PRICING[env.geminiModel]);
+      chain.push(new GeminiProvider(env.geminiApiKey, env.geminiModel, GEMINI_PRICING[env.geminiModel]));
     }
   } catch {
-    return null;
+    return chain;
   }
-  return null;
+  return chain;
 }
 
 export function providerConfigured(): boolean {

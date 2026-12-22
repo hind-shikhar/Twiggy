@@ -5,7 +5,15 @@
 
 import { describe, expect, it } from 'vitest';
 import { analyzeMessage } from './clarify.js';
-import { applyToolOutcome, emptyState, gateToolCall, type GenieState } from './guard.js';
+import {
+  applyToolOutcome,
+  dishCardsInResult,
+  dishesInResult,
+  emptyState,
+  gateToolCall,
+  offerInReply,
+  type GenieState,
+} from './guard.js';
 
 /**
  * A state in which a preview has been taken and shown, as at the start of a confirming turn.
@@ -215,5 +223,176 @@ describe('gateToolCall: a turn that is only a yes', () => {
       act('actually make it the paneer one instead', state),
     );
     expect(gate.allow).toBe(true);
+  });
+});
+
+
+/*
+ * An offer is a referent.
+ *
+ * A live multi-turn run exposed this: Genie answered "order something spicy under 300" by
+ * recommending "Pani Puri (Regular) for Rs 92" and asking about it, without adding anything. The
+ * next message was "make it two" -- the brief's own example of a multi-turn edit -- and Genie
+ * replied "your cart is currently empty, what would you like two of?". It had forgotten a dish it
+ * named itself one turn earlier, because only the cart counted as a referent. A bare yes was
+ * worse: with nothing on record it assembled a different two-item cart the diner had never seen.
+ */
+describe('a dish Genie offered but did not add', () => {
+  const searchResult = {
+    results: [
+      {
+        restaurant_id: 'R109',
+        name: 'Urban Junction 109',
+        matched_dishes: [
+          { dish_id: 'D1', name: 'Pani Puri (Regular)', price: 92 },
+          { dish_id: 'D2', name: 'Pav Bhaji', price: 167 },
+        ],
+      },
+    ],
+  };
+
+  it('is found in a search_restaurants result', () => {
+    expect(dishesInResult('search_restaurants', searchResult)).toEqual([
+      { dish_id: 'D1', name: 'Pani Puri (Regular)', price: 92 },
+      { dish_id: 'D2', name: 'Pav Bhaji', price: 167 },
+    ]);
+  });
+
+  it('is found in search_dishes and get_menu results too', () => {
+    const flat = { dishes: [{ dish_id: 'D9', name: 'Masala Dosa', price: 140 }] };
+    expect(dishesInResult('search_dishes', flat)).toHaveLength(1);
+    expect(dishesInResult('get_menu', flat)).toHaveLength(1);
+  });
+
+  it('ignores a result with no dishes in it', () => {
+    expect(dishesInResult('view_cart', { cart: { total: 92 } })).toEqual([]);
+  });
+
+  it('is recognised in the reply even though the reply drops the size', () => {
+    const reply = 'I can get you some Pani Puri from Urban Junction 109 for Rs 92. Shall I?';
+    expect(offerInReply(reply, dishesInResult('search_restaurants', searchResult))?.dish_id).toBe('D1');
+  });
+
+  it('is not recognised when the reply offers a choice of two', () => {
+    const reply = 'Would you prefer the Pani Puri or the Pav Bhaji?';
+    expect(offerInReply(reply, dishesInResult('search_restaurants', searchResult))).toBeNull();
+  });
+
+  it('is not recognised when the reply names no dish at all', () => {
+    expect(offerInReply('Nothing matched that. Shall I widen the search?', dishesInResult('search_restaurants', searchResult))).toBeNull();
+  });
+
+  it('breaks a tie between sizes of one dish on the price in the reply', () => {
+    const sizes = [
+      { dish_id: 'D1', name: 'Pani Puri (Regular)', price: 92 },
+      { dish_id: 'D3', name: 'Pani Puri (Large)', price: 148 },
+    ];
+    expect(offerInReply('The Pani Puri comes to Rs 148.', sizes)?.dish_id).toBe('D3');
+    // With no price to go on, two sizes are genuinely ambiguous and asking is right.
+    expect(offerInReply('Shall I get you the Pani Puri?', sizes)).toBeNull();
+  });
+
+  it('turns "make it two" from a question into an action', () => {
+    const ask = analyzeMessage('make it two', { hasReferent: false, clarifyCount: 0, pendingConfirmationId: null });
+    const act = analyzeMessage('make it two', { hasReferent: true, clarifyCount: 0, pendingConfirmationId: null });
+    expect(ask.decision).toBe('ask');
+    expect(act.decision).toBe('act');
+    expect(act.constraints.qty).toBe(2);
+  });
+
+  it('is cleared once the dish is really in the cart', () => {
+    const state: GenieState = { ...emptyState(), offeredDish: { dish_id: 'D1', name: 'Pani Puri', price: 92 } };
+    applyToolOutcome(state, 'add_to_cart', true, { cart: { restaurant_id: 'R109' } });
+    expect(state.offeredDish).toBeNull();
+    expect(state.hasReferent).toBe(true);
+  });
+
+  it('is cleared when the order goes out, and when the cart is emptied', () => {
+    const placed: GenieState = { ...emptyState(), offeredDish: { dish_id: 'D1', name: 'Pani Puri', price: 92 } };
+    applyToolOutcome(placed, 'place_order', true, {});
+    expect(placed.offeredDish).toBeNull();
+
+    const cleared: GenieState = { ...emptyState(), offeredDish: { dish_id: 'D1', name: 'Pani Puri', price: 92 } };
+    applyToolOutcome(cleared, 'clear_cart', true, {});
+    expect(cleared.offeredDish).toBeNull();
+  });
+});
+
+
+/*
+ * The cards the chat draws.
+ *
+ * The trace proves a search ran and the reply explains the pick, but neither puts a price, a
+ * rating or a veg mark on the screen -- and this is an ordering app. These assert the shape the
+ * UI needs, including the ETA, which belongs to the restaurant rather than the dish because that
+ * is what the diner actually waits for.
+ */
+describe('the dish cards a search produces', () => {
+  it('carries the restaurant and its ETA down onto each dish', () => {
+    const cards = dishCardsInResult('search_restaurants', {
+      results: [
+        {
+          restaurant_id: 'R109',
+          name: 'Urban Junction 109',
+          eta_minutes: 29,
+          matched_dishes: [
+            { dish_id: 'D1', name: 'Pani Puri', price: 92, rating: 4.4, veg_type: 'veg', spice_level: 3 },
+          ],
+        },
+      ],
+    });
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({
+      dish_id: 'D1',
+      price: 92,
+      rating: 4.4,
+      veg_type: 'veg',
+      spice_level: 3,
+      restaurant_id: 'R109',
+      restaurant_name: 'Urban Junction 109',
+      eta_minutes: 29,
+      blocked_reason: null,
+    });
+  });
+
+  /*
+   * A menu is where refusals surface: search hides what the diner cannot eat, get_menu returns it
+   * with a reason attached. Those have to reach the screen, because a refusal explained is the
+   * guardrail doing its most visible work.
+   */
+  it('keeps a blocked dish and its reason', () => {
+    const cards = dishCardsInResult('get_menu', {
+      restaurant: { restaurant_id: 'R041', name: 'Spice House 7', eta_minutes: 38 },
+      dishes: [
+        { dish_id: 'D7', name: 'Peanut Chikki', price: 60, rating: 4.1, veg_type: 'veg', spice_level: 0, blocked_reason: 'Contains peanut, which you are allergic to.' },
+      ],
+    });
+    expect(cards[0].blocked_reason).toBe('Contains peanut, which you are allergic to.');
+    expect(cards[0].restaurant_name).toBe('Spice House 7');
+    expect(cards[0].eta_minutes).toBe(38);
+  });
+
+  it('reads a flat search_dishes result, which carries its own restaurant', () => {
+    const cards = dishCardsInResult('search_dishes', {
+      dishes: [{ dish_id: 'D9', name: 'Masala Dosa', price: 140, rating: 4.2, veg_type: 'veg', spice_level: 2, restaurant_id: 'R003', restaurant_name: 'Dosa Corner 3' }],
+    });
+    expect(cards[0]).toMatchObject({ restaurant_id: 'R003', restaurant_name: 'Dosa Corner 3', eta_minutes: null });
+  });
+
+  it('fills in defaults rather than emitting a half-built card', () => {
+    const cards = dishCardsInResult('search_dishes', { dishes: [{ dish_id: 'D1', name: 'Plain', price: 50 }] });
+    expect(cards[0]).toMatchObject({ rating: 0, veg_type: 'veg', spice_level: 0, restaurant_name: '' });
+  });
+
+  it('skips a row with no id, name or price to show', () => {
+    const cards = dishCardsInResult('search_dishes', {
+      dishes: [{ name: 'No id', price: 50 }, { dish_id: 'D2', name: 'Fine', price: 60 }, null],
+    });
+    expect(cards.map((c) => c.dish_id)).toEqual(['D2']);
+  });
+
+  it('returns nothing for a result that holds no dishes', () => {
+    expect(dishCardsInResult('view_cart', { cart: { total: 92 } })).toEqual([]);
+    expect(dishCardsInResult('place_order', { order: {} })).toEqual([]);
   });
 });

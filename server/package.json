@@ -24,7 +24,9 @@
     "tokens": "tsx scripts/token-budget.ts",
     "group:smoke": "tsx scripts/group-smoke.ts",
     "coverage": "tsx scripts/coverage.ts",
-    "adversarial:smoke": "tsx scripts/adversarial-smoke.ts"
+    "adversarial:smoke": "tsx scripts/adversarial-smoke.ts",
+    "commerce:smoke": "tsx scripts/commerce-smoke.ts",
+    "smoke": "npm run mcp:smoke && npm run lifecycle:smoke && npm run commerce:smoke && npm run group:smoke && npm run adversarial:smoke"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",

@@ -12,11 +12,21 @@ import { env } from '../env.js';
 import { callTool, contextFor, TOOLS, type ToolContext } from '../tools/index.js';
 import { loadProfile } from '../auth/users.js';
 import { analyzeMessage, clarificationBrief, type MessageAnalysis } from './clarify.js';
-import { applyToolOutcome, emptyState, gateToolCall, type GenieState } from './guard.js';
+import {
+  applyToolOutcome,
+  dishCardsInResult,
+  dishesInResult,
+  emptyState,
+  gateToolCall,
+  offerInReply,
+  type DishCard,
+  type GenieState,
+  type OfferedDish,
+} from './guard.js';
 import { recallPreferences } from './memory.js';
 import { buildSystemPrompt, FINAL_TURN_NUDGE } from './prompt.js';
 import { stripReasoning } from './reasoning.js';
-import { buildFallbackProvider, buildProvider } from './providers/index.js';
+import { buildFallbackChain, buildProvider } from './providers/index.js';
 import { LlmError, type LlmMessage, type LlmProvider, type LlmToolDef } from './providers/types.js';
 
 // ---------------------------------------------------------------------------
@@ -37,6 +47,8 @@ export type GenieEvent =
       code?: string;
       durationMs: number;
     }
+  /** The dishes a search turned up, so the chat can show the food and not just talk about it. */
+  | { type: 'results'; dishes: DishCard[]; query: Record<string, unknown> }
   | { type: 'cart'; cart: unknown }
   | { type: 'preview'; preview: unknown }
   | { type: 'order'; order: unknown }
@@ -310,8 +322,30 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
   state.cartTouchedThisTurn = false;
   /** Refusals already issued this turn, as "tool:CODE"; a repeat ends the turn. */
   const blockedThisTurn = new Set<string>();
+  /** Dishes this turn's searches put in front of the model, so an offer can be recognised later. */
+  const shownThisTurn: OfferedDish[] = [];
+
+  const profile = await loadProfile(opts.userId);
+  const ctx: ToolContext = { profile, source: 'genie' };
+
+  /*
+   * The cart as it stands. Read before the ask-or-act decision, and restated in the prompt, for
+   * the same reason the pending preview is: the tool transcript is not replayed between turns, so
+   * without this the model is told to act on "the current cart" while having no idea what is in it.
+   */
+  const cartNow = await callTool(ctx, 'view_cart', {});
+  const cartView = cartNow.ok
+    ? (cartNow.result as { cart?: { items?: { dish_id: string; name: string; qty: number; unit_price: number }[]; total?: number } }).cart
+    : undefined;
+  const cartHasItems = (cartView?.items?.length ?? 0) > 0;
+
   const analysis = analyzeMessage(opts.message, {
-    hasReferent: state.hasReferent,
+    /*
+     * A cart is a referent whether or not this session remembers putting it there. The flag is
+     * session state and the cart is the user's, so a diner who leaves a cart and comes back to a
+     * new chat would otherwise be asked "two of what?" with the answer sitting in front of them.
+     */
+    hasReferent: state.hasReferent || cartHasItems,
     clarifyCount: state.clarifyCount,
     pendingConfirmationId: state.pendingConfirmationId,
   });
@@ -341,8 +375,6 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
     constraints: analysis.constraints,
   });
 
-  const profile = await loadProfile(opts.userId);
-  const ctx: ToolContext = { profile, source: 'genie' };
   const memory = await recallPreferences(opts.userId);
 
   let system = buildSystemPrompt({
@@ -357,6 +389,12 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
             total: state.pendingTotal,
             highValue: state.pendingHighValue,
           }
+        : null,
+    // Only when there is no preview waiting: a pending order outranks an older suggestion.
+    offered: state.pendingConfirmationId ? null : state.offeredDish,
+    cart:
+      cartView?.items && cartView.items.length > 0
+        ? { items: cartView.items, total: cartView.total ?? 0 }
         : null,
   });
   if (analysis.decision === 'ask') system += `\n\n# Clarification brief\n${clarificationBrief(analysis)}`;
@@ -374,7 +412,16 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
     emit({ type: 'error', message });
     throw err;
   }
-  const fallback = buildFallbackProvider();
+  /*
+   * The fallbacks, in order, each used at most once. A chain rather than a single provider because
+   * a same-vendor sibling shares the primary's daily quota: when that is what ran out, only the
+   * other vendor can help. `peekFallback` looks without consuming, so a branch can test whether a
+   * switch is still possible before committing to one.
+   */
+  const fallbacks = buildFallbackChain();
+  let fallbackIdx = 0;
+  const peekFallback = () => (fallbackIdx < fallbacks.length ? fallbacks[fallbackIdx] : null);
+  const takeFallback = () => (fallbackIdx < fallbacks.length ? fallbacks[fallbackIdx++] : null);
 
   const toolCalls: GenieTurnResult['toolCalls'] = [];
   let inputTokens = 0;
@@ -408,9 +455,10 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
           )
         : await active.chat(request, opts.signal);
     } catch (err) {
-      if (err instanceof LlmError && err.retryable && fallback && active !== fallback) {
-        emit({ type: 'status', text: `Primary model unavailable, retrying on ${fallback.model}.` });
-        active = fallback;
+      if (err instanceof LlmError && err.retryable && peekFallback()) {
+        const next = takeFallback()!;
+        emit({ type: 'status', text: `${active.model} unavailable, retrying on ${next.model}.` });
+        active = next;
         step -= 1;
         continue;
       }
@@ -424,12 +472,13 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
 
     // A model writing tool calls as prose cannot drive this loop; move to one that can.
     if (response.toolCalls.length === 0 && TEXTUAL_TOOL_CALL.test(response.text)) {
-      if (fallback && active !== fallback) {
+      if (peekFallback()) {
+        const next = takeFallback()!;
         emit({
           type: 'status',
-          text: `${active.model} does not support tool calling here; switching to ${fallback.model}.`,
+          text: `${active.model} does not support tool calling here; switching to ${next.model}.`,
         });
-        active = fallback;
+        active = next;
         step -= 1;
         continue;
       }
@@ -536,12 +585,13 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
 
       if (!outcome.ok && outcome.error?.code === 'INVALID_INPUT') {
         malformedStreak += 1;
-        if (malformedStreak >= 3 && fallback && active !== fallback) {
+        if (malformedStreak >= 3 && peekFallback()) {
+          const next = takeFallback()!;
           emit({
             type: 'status',
-            text: `${active.model} keeps sending malformed arguments; switching to ${fallback.model}.`,
+            text: `${active.model} keeps sending malformed arguments; switching to ${next.model}.`,
           });
-          active = fallback;
+          active = next;
           malformedStreak = 0;
         }
       } else {
@@ -549,6 +599,15 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
       }
 
       applyToolOutcome(state, call.name, outcome.ok, outcome.result);
+      if (outcome.ok) {
+        shownThisTurn.push(...dishesInResult(call.name, outcome.result));
+        /*
+         * Show the food. The trace proves a search happened and the prose explains the pick, but
+         * neither shows a price, a rating or a veg mark -- and this is an ordering app.
+         */
+        const cards = dishCardsInResult(call.name, outcome.result);
+        if (cards.length > 0) emit({ type: 'results', dishes: cards.slice(0, 8), query: call.args });
+      }
 
       emit({
         type: 'tool_result',
@@ -702,6 +761,21 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
 
   // A preview created this turn becomes "shown" now that the turn is over and the diner can read it.
   if (state.previewsThisTurn > 0) state.previewShownInEarlierTurn = true;
+
+  /*
+   * A turn that recommended a dish without adding it has still left a referent behind. Record it,
+   * so "make it two" next turn is a quantity on a known dish rather than "two of what?", and so a
+   * bare yes takes up the offer instead of building something the diner never saw.
+   *
+   * Only when the cart was untouched: once a dish is really in the cart, the cart is the referent.
+   */
+  if (!state.cartTouchedThisTurn && state.previewsThisTurn === 0) {
+    const offer = offerInReply(reply, shownThisTurn);
+    if (offer) {
+      state.offeredDish = offer;
+      state.hasReferent = true;
+    }
+  }
 
   /*
    * Record whether the reply the diner is about to read actually contains the pending total. This

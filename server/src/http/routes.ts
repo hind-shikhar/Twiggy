@@ -190,20 +190,30 @@ export function buildRouter(): Router {
       const list = (v: unknown) =>
         typeof v === 'string' ? v.split(',').map((s) => s.trim()).filter(Boolean) : undefined;
       const int = (v: unknown) => (typeof v === 'string' && v !== '' ? Number(v) : undefined);
+      // The short names are convenient to type by hand; the long ones are what the MCP tool
+      // declares, and someone reading the schema will reach for those. Accept both, because a
+      // filter that is silently dropped looks exactly like a filter that found nothing.
+      const bool = (...vs: unknown[]) => {
+        for (const v of vs) {
+          if (v === 'true') return true;
+          if (v === 'false') return false;
+        }
+        return undefined;
+      };
       await runTool(req, res, 'search_restaurants', {
-        query: typeof q.q === 'string' ? q.q : undefined,
+        query: typeof q.q === 'string' ? q.q : typeof q.query === 'string' ? q.query : undefined,
         city: typeof q.city === 'string' ? q.city : undefined,
         cuisines: list(q.cuisine ?? q.cuisines),
         max_price: int(q.max_price),
-        max_total_budget: int(q.budget),
+        max_total_budget: int(q.budget ?? q.max_total_budget),
         min_rating: int(q.min_rating),
-        max_eta_minutes: int(q.max_eta),
+        max_eta_minutes: int(q.max_eta ?? q.max_eta_minutes),
         spice_min: int(q.spice_min),
         spice_max: int(q.spice_max),
-        veg_only: q.veg === 'true' || q.veg_only === 'true',
-        jain_only: q.jain === 'true',
+        veg_only: bool(q.veg, q.veg_only),
+        jain_only: bool(q.jain, q.jain_only),
         exclude_allergens: list(q.exclude_allergens),
-        open_now_only: q.open_now === 'false' ? false : undefined,
+        open_now_only: bool(q.open_now, q.open_now_only),
         limit: int(q.limit),
       });
     }),
@@ -225,12 +235,23 @@ export function buildRouter(): Router {
     '/dishes',
     requireAuth,
     wrap(async (req, res) => {
+      const q = req.query;
+      const str = (v: unknown) => (typeof v === 'string' && v !== '' ? v : undefined);
+      const num = (v: unknown) => (typeof v === 'string' && v !== '' ? Number(v) : undefined);
+      const list = (v: unknown) =>
+        typeof v === 'string' ? v.split(',').map((x) => x.trim()).filter(Boolean) : undefined;
+      // Every filter the tool declares, or a caller who passes one gets unfiltered results and
+      // no hint that it was dropped.
       await runTool(req, res, 'search_dishes', {
-        query: typeof req.query.q === 'string' ? req.query.q : undefined,
-        restaurant_id: typeof req.query.restaurant_id === 'string' ? req.query.restaurant_id : undefined,
-        max_price: req.query.max_price ? Number(req.query.max_price) : undefined,
-        spice_max: req.query.spice_max ? Number(req.query.spice_max) : undefined,
-        limit: req.query.limit ? Number(req.query.limit) : undefined,
+        query: str(q.q) ?? str(q.query),
+        restaurant_id: str(q.restaurant_id),
+        city: str(q.city),
+        cuisines: list(q.cuisine ?? q.cuisines),
+        max_price: num(q.max_price),
+        spice_min: num(q.spice_min),
+        spice_max: num(q.spice_max),
+        veg_only: q.veg === 'true' || q.veg_only === 'true' ? true : undefined,
+        limit: num(q.limit),
       });
     }),
   );
