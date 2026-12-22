@@ -76,6 +76,26 @@ export interface Order {
   timeline: { status: OrderStatus; at: string; note: string }[];
 }
 
+/**
+ * A dish as the chat shows it. Mirrors DishCard in server/src/agent/guard.ts.
+ *
+ * `blocked_reason` is set when the diner's diet or allergens rule the dish out. Those are kept
+ * and shown struck through rather than filtered away: the refusal is the most informative thing
+ * on the screen, and a silently shortened menu just looks like a thin one.
+ */
+export interface DishCard {
+  dish_id: string;
+  name: string;
+  price: number;
+  rating: number;
+  veg_type: VegType;
+  spice_level: number;
+  restaurant_id: string;
+  restaurant_name: string;
+  eta_minutes: number | null;
+  blocked_reason: string | null;
+}
+
 /** Mirrors GenieEvent in server/src/agent/loop.ts. */
 export type GenieEvent =
   | { type: 'turn_start'; decision: 'ask' | 'act'; rationale: string }
@@ -83,6 +103,7 @@ export type GenieEvent =
   | { type: 'text_delta'; delta: string }
   | { type: 'tool_call'; id: string; name: string; args: Record<string, unknown> }
   | { type: 'tool_result'; id: string; name: string; ok: boolean; summary: string; code?: string; durationMs: number }
+  | { type: 'results'; dishes: DishCard[]; query: Record<string, unknown> }
   | { type: 'cart'; cart: Cart }
   | { type: 'preview'; preview: Preview }
   | { type: 'order'; order: Order }
@@ -106,6 +127,10 @@ export interface ChatTurn {
   id: string;
   role: 'user' | 'genie';
   text: string;
+  /** Dishes the searches in this turn put in front of the diner. */
+  dishes?: DishCard[];
+  /** The server's own progress line for this turn, e.g. while it prices the cart. */
+  status?: string;
   streaming?: boolean;
   error?: boolean;
   decision?: 'ask' | 'act';

@@ -866,3 +866,899 @@ textarea {
     scroll-behavior: auto !important;
   }
 }
+
+/* ===========================================================================
+ * Dish cards, the cart sheet and the loading state.
+ *
+ * Added after a read of the visual grammar these apps share: a green rating pill, a veg mark
+ * before the name, price and ETA on one foot line, and a skeleton rather than a spinner. The
+ * point is that a search should put food on the screen -- the tool trace proves a search ran and
+ * the reply explains the pick, but neither shows a price, a rating or whether a dish is veg.
+ * =========================================================================== */
+
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px 2px 5px;
+  border-radius: 4px;
+  background: var(--veg);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.rating svg {
+  width: 9px;
+  height: 9px;
+  fill: currentColor;
+}
+
+.rating--mid {
+  background: #b8700f;
+}
+
+.tag {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tag--hot {
+  background: #fdeee9;
+  color: var(--nonveg);
+}
+
+/* ---- the rail of dishes a search turned up ---- */
+
+.dishes {
+  margin: 2px 0 2px;
+}
+
+.dishes-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.dishes-blocked {
+  color: var(--nonveg);
+}
+
+.dish-rail {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 2px 16px 6px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dish-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.dish {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 5px;
+  width: 168px;
+  padding: 11px 12px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  scroll-snap-align: start;
+}
+
+.dish-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 18px;
+}
+
+.dish-name {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  /* Two lines, then ellipsis: dish names in this dataset run long and a ragged rail reads badly. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dish-from {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dish-foot {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.dish-price {
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.dish-eta {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dish-add {
+  margin-top: 6px;
+  padding: 7px 0;
+  border: 1px solid var(--veg);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--veg);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: background 0.15s ease;
+}
+
+.dish-add:hover {
+  background: #f1fbf4;
+}
+
+.dish--blocked {
+  background: var(--canvas);
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.dish--blocked .dish-name {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.dish-blocked {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--nonveg);
+}
+
+/* ---- skeletons: a shape that is about to be filled, not a spinner ---- */
+
+@keyframes shimmer {
+  from {
+    background-position: -180px 0;
+  }
+  to {
+    background-position: calc(180px + 100%) 0;
+  }
+}
+
+.skeleton {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--canvas) 0, var(--hairline) 44px, var(--canvas) 88px);
+  background-size: 180px 100%;
+  background-repeat: no-repeat;
+  animation: shimmer 1.15s ease-in-out infinite;
+}
+
+.skeleton--text {
+  height: 11px;
+}
+
+.dish--skeleton {
+  gap: 8px;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* ---- the cart bar, now a button that opens the sheet ---- */
+
+.cartbar {
+  position: sticky;
+  bottom: 54px;
+  z-index: 29;
+  width: 100%;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+
+.cartbar:hover {
+  background: #ffe8dc;
+}
+
+.cartbar .chev {
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+/* ---- bottom sheet ---- */
+
+.sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sheet-dismiss {
+  position: absolute;
+  inset: 0;
+  background: rgba(13, 13, 13, 0.42);
+  animation: fade-in 0.18s ease;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.sheet {
+  position: relative;
+  width: 100%;
+  max-width: var(--col);
+  max-height: 86vh;
+  overflow-y: auto;
+  padding-bottom: 8px;
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  background: var(--surface);
+  box-shadow: var(--shadow-lift);
+  animation: sheet-up 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet-dismiss {
+    animation: none;
+  }
+}
+
+.sheet-grab {
+  width: 36px;
+  height: 4px;
+  margin: 8px auto 2px;
+  border-radius: 999px;
+  background: var(--hairline-strong);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 16px 12px;
+}
+
+.sheet-head > div:first-child {
+  min-width: 0;
+}
+
+.sheet-body {
+  padding: 0 16px;
+}
+
+.sheet-note,
+.sheet-foot {
+  margin: 0;
+  padding: 10px 16px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.sheet-foot {
+  padding: 10px 16px 4px;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+/* Prices never jitter as a cart changes. */
+.price,
+.total,
+.qty,
+.eta-big,
+.totals .row span:last-child {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The server's progress line, shown while a turn is still working. */
+.status-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--orange);
+  animation: pulse-dot 1.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-dot {
+    animation: none;
+  }
+}
+
+/* ---- the first screen: a greeting, and the constraints Genie is holding to ---- */
+
+.empty-mark {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 14px;
+  border-radius: 14px;
+  background: var(--orange-wash);
+  display: grid;
+  place-items: center;
+}
+
+.empty-mark span {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--orange);
+}
+
+.empty-facts {
+  display: flex;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.empty-facts li {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 8px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.empty-facts b {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  text-transform: capitalize;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty-facts span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* ===========================================================================
+ * Pages, and the shell that holds them.
+ *
+ * The app used to be one screen. Four tabs put the product's real surfaces side by side -- the
+ * conversation, the catalogue, the orders and the profile -- which matters because the commerce
+ * API has 120 restaurants and 3,000 dishes in it and a chat-only UI never showed any of them.
+ * =========================================================================== */
+
+.header-title {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+ * A page scrolls with the document rather than owning a scroller of its own: the header is already
+ * sticky to the top and the tab bar is sticky to the bottom, so both stay put either way, and one
+ * scroller behaves far better on a phone than nested ones do. The chat is the exception -- it keeps
+ * its own, because it has to stay pinned to the newest message.
+ */
+.page {
+  padding: 14px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.section-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 0 -4px;
+}
+
+.section-title h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.section-aside {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* ---- tab bar ---- */
+
+.tabbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  margin-top: auto;
+  display: flex;
+  border-top: 1px solid var(--hairline);
+  background: var(--surface);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 54px;
+  text-decoration: none;
+  color: var(--faint);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  transition: color 0.15s ease;
+}
+
+.tab svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.tab--on {
+  color: var(--orange);
+}
+
+.tab--on svg {
+  stroke-width: 2.3;
+}
+
+.stickybar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--hairline);
+  background: var(--surface);
+}
+
+/* ---- search and filters ---- */
+
+.searchbar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  height: 44px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+
+.searchbar:focus-within {
+  border-color: var(--ink);
+}
+
+.searchbar svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  color: var(--muted);
+}
+
+.searchbar input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font-size: 15px;
+}
+
+.searchbar input::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+.clear-filters {
+  flex: none;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--orange);
+}
+
+.filters {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.filters::-webkit-scrollbar {
+  display: none;
+}
+
+.pill {
+  flex: none;
+  padding: 7px 12px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.pill--on {
+  border-color: var(--orange);
+  background: var(--orange-wash);
+  color: #9c3200;
+}
+
+.pill--shut {
+  border-color: transparent;
+  background: var(--danger-wash);
+  color: var(--danger);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 4px 8px;
+}
+
+.pill--flag {
+  border-color: transparent;
+  background: var(--warn-wash);
+  color: var(--warn);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 4px 8px;
+}
+
+.pill--done {
+  border-color: transparent;
+  background: #eaf7ef;
+  color: #156b37;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 4px 8px;
+}
+
+/* ---- restaurant list ---- */
+
+.rest-list,
+.menu-list,
+.past-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rest {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s ease;
+}
+
+a.rest:hover {
+  border-color: var(--hairline-strong);
+}
+
+.rest-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.rest-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rest-meta {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rest-dishes {
+  font-size: 12px;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rest-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  flex-wrap: wrap;
+}
+
+.rest-count {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--faint);
+}
+
+.rest--skeleton {
+  gap: 8px;
+  box-shadow: none;
+}
+
+/* ---- one menu ---- */
+
+.menu-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 2px;
+}
+
+.menu-head-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.menu-head h1 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.menu-desc {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.menu-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.menu-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.menu-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.menu-name {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.menu-price {
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu-add {
+  flex: none;
+  align-self: center;
+  margin: 0;
+  min-width: 68px;
+}
+
+.menu-shut {
+  flex: none;
+  align-self: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--faint);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.menu-row--blocked {
+  background: var(--canvas);
+  border-style: dashed;
+}
+
+.menu-row--blocked .menu-name {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+/* ---- past orders ---- */
+
+.past {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.past-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.past-items {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+/* ---- profile ---- */
+
+.card--pad {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kv {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.kv span {
+  color: var(--muted);
+}
+
+.kv b {
+  font-weight: 700;
+  text-align: right;
+}
+
+.field-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.field-note code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}

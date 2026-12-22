@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Cart, ChatTurn, GenieEvent, Order, Preview, Profile, TraceStep } from './types';
+import type { Cart, ChatTurn, DishCard, GenieEvent, Order, Preview, Profile, TraceStep } from './types';
 import {
   auth,
   cancelOrder,
@@ -12,13 +12,30 @@ import {
 } from './lib/api';
 import { JoinGroup } from './components/JoinGroup';
 import { Onboarding } from './components/Onboarding';
-import { ToolTrace } from './components/ToolTrace';
-import { PreviewCard } from './components/PreviewCard';
-import { OrderTracker } from './components/OrderTracker';
-import { Composer } from './components/Composer';
+import { CartSheet } from './components/CartSheet';
+import { AppHeader, TabBar } from './components/Layout';
+import { ChatPage } from './pages/ChatPage';
+import { BrowsePage } from './pages/BrowsePage';
+import { MenuPage } from './pages/MenuPage';
+import { OrdersPage } from './pages/OrdersPage';
+import { YouPage } from './pages/YouPage';
+import { useRoute, type Route } from './lib/router';
 
 let seq = 0;
 const nextId = () => `t${++seq}`;
+
+/**
+ * The sentence a tapped dish becomes.
+ *
+ * It carries the dish_id, which looks redundant next to the name and is not. The diner tapped one
+ * specific row, so that identity is already known -- leaving the agent to re-derive it from a name
+ * means a search, and a search can land somewhere else. It did: asked to "add Pani Puri from Chaat
+ * House 49", one model searched, read the menu and added Chole Bhature instead. Naming the id
+ * removes the guess rather than hoping a better model does not make it.
+ */
+function addSentence(dish: DishCard): string {
+  return `add ${dish.name} (dish_id ${dish.dish_id}) from ${dish.restaurant_name}`;
+}
 
 /** Reads a reply aloud when the diner ordered by voice (bonus: speech in and out). */
 function speak(text: string) {
@@ -35,10 +52,10 @@ export default function App() {
   const [booting, setBooting] = useState(true);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [cart, setCart] = useState<Cart | null>(null);
-  const [order, setOrder] = useState<Order | null>(null);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [busy, setBusy] = useState(false);
   const [spentPreviews, setSpentPreviews] = useState<string[]>([]);
-  const chatRef = useRef<HTMLDivElement>(null);
+  const [cartOpen, setCartOpen] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   // ---- boot: resume an existing token if there is one ----
@@ -49,11 +66,10 @@ export default function App() {
         return;
       }
       try {
-        const [{ profile: p }, { cart: c }, { orders }] = await Promise.all([me(), getCart(), getOrders()]);
+        const [{ profile: p }, { cart: c }, { orders: list }] = await Promise.all([me(), getCart(), getOrders()]);
         setProfile(p);
         setCart(c);
-        const live = orders.find((o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED') ?? orders[0];
-        if (live) setOrder(live);
+        setOrders(list);
       } catch {
         // A stale or revoked token: start clean rather than showing a broken shell.
         auth.signOut();
@@ -67,15 +83,10 @@ export default function App() {
   useEffect(() => {
     if (!profile) return;
     return subscribeOrders(async () => {
-      const { orders } = await getOrders();
-      const live = orders.find((o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED') ?? orders[0];
-      if (live) setOrder(live);
+      const { orders: list } = await getOrders();
+      setOrders(list);
     });
   }, [profile]);
-
-  useEffect(() => {
-    chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight, behavior: 'smooth' });
-  }, [turns]);
 
   const patchLast = useCallback((fn: (turn: ChatTurn) => ChatTurn) => {
     setTurns((list) => {
@@ -104,12 +115,16 @@ export default function App() {
           case 'turn_start':
             patchLast((t) => ({ ...t, decision: event.decision, rationale: event.rationale }));
             break;
+          case 'status':
+            // The server narrates steps a diner would otherwise wait through in silence.
+            patchLast((t) => ({ ...t, status: event.text }));
+            break;
           case 'text_delta':
             patchLast((t) => ({ ...t, text: t.text + event.delta }));
             break;
           case 'message':
             // The final text is authoritative: streaming may have been interrupted mid-token.
-            patchLast((t) => ({ ...t, text: event.text }));
+            patchLast((t) => ({ ...t, text: event.text, status: undefined }));
             if (viaVoice) speak(event.text);
             break;
           case 'tool_call':
@@ -128,6 +143,13 @@ export default function App() {
               ),
             }));
             break;
+          case 'results':
+            patchLast((t) => {
+              const seen = new Set((t.dishes ?? []).map((d) => `${d.dish_id}-${d.restaurant_id}`));
+              const fresh = event.dishes.filter((d) => !seen.has(`${d.dish_id}-${d.restaurant_id}`));
+              return { ...t, dishes: [...(t.dishes ?? []), ...fresh] };
+            });
+            break;
           case 'cart':
             setCart(event.cart);
             break;
@@ -135,7 +157,7 @@ export default function App() {
             patchLast((t) => ({ ...t, preview: event.preview }));
             break;
           case 'order':
-            setOrder(event.order);
+            setOrders((list) => [event.order, ...list.filter((o) => o.order_id !== event.order.order_id)]);
             patchLast((t) => ({ ...t, order: event.order }));
             break;
           case 'done':
@@ -181,15 +203,21 @@ export default function App() {
     [send],
   );
 
+  const pickDish = useCallback(
+    (dish: DishCard) => {
+      void send(addSentence(dish));
+    },
+    [send],
+  );
+
   const doCancel = useCallback(async (orderId: string) => {
     const { order: updated } = await cancelOrder(orderId);
-    setOrder(updated);
+    setOrders((list) => list.map((o) => (o.order_id === updated.order_id ? updated : o)));
   }, []);
 
   const newChat = useCallback(async () => {
     await resetSession();
     setTurns([]);
-    setOrder(null);
   }, []);
 
   const allergenLabel = useMemo(
@@ -197,18 +225,19 @@ export default function App() {
     [profile],
   );
 
+  const [route, go] = useRoute();
+
   /*
    * A shared group-order link, before anything else.
    *
    * Checked ahead of the boot and profile branches because a friend following this link has no
    * account and needs none -- sending them through onboarding would ask them to sign in to add a
-   * dish to someone else's cart. One path test rather than a router: it is the only route here.
+   * dish to someone else's cart.
    */
-  const joinCode = window.location.pathname.match(/^\/join\/([a-f0-9]{32})$/)?.[1];
-  if (joinCode) {
+  if (route.name === 'join') {
     return (
       <div className="app">
-        <JoinGroup code={joinCode} />
+        <JoinGroup code={route.code} />
       </div>
     );
   }
@@ -231,97 +260,100 @@ export default function App() {
     );
   }
 
+  const live = orders.find((o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED') ?? null;
+
+  /*
+   * Adding from a menu or a card is phrased as a sentence and sent through Genie, then the diner is
+   * taken to the conversation to see it priced. The UI deliberately has no route of its own into
+   * the cart: one path to an order, and it goes past a preview and a yes.
+   */
+  const addThroughGenie = (dish: DishCard) => {
+    go({ name: 'chat' });
+    void send(addSentence(dish));
+  };
+
+  const headerFor = (): { title?: string; back?: () => void } => {
+    switch (route.name) {
+      case 'browse':
+        return { title: `Restaurants in ${profile.city}` };
+      case 'menu':
+        return { title: 'Menu', back: () => go({ name: 'browse' }) };
+      case 'orders':
+        return { title: 'Your orders' };
+      case 'you':
+        return { title: 'Your profile' };
+      default:
+        return {};
+    }
+  };
+
+  const head = headerFor();
+
   return (
     <div className="app">
-      <header className="header">
-        <div>
-          <div className="wordmark">
-            Twiggy<i />
-          </div>
-          <div className="header-sub">Genie</div>
-        </div>
-        <div className="header-spacer" />
-        <span className="chip" title={`Delivering to ${profile.address_line}`}>
-          {profile.diet === 'nonveg' ? 'All foods' : profile.diet} - {profile.city}
-        </span>
-        {allergenLabel && (
-          <span className="chip chip--alert" title="Enforced by the server, not just the prompt">
-            no {allergenLabel}
-          </span>
-        )}
-        <button className="chip" onClick={newChat} title="Start a new conversation">
-          New
-        </button>
-      </header>
+      <AppHeader
+        profile={profile}
+        title={head.title}
+        back={head.back}
+        right={
+          route.name === 'chat' ? (
+            <button className="chip" onClick={newChat} title="Start a new conversation">
+              New
+            </button>
+          ) : undefined
+        }
+      />
 
-      <div className="chat" ref={chatRef}>
-        {turns.length === 0 && (
-          <div className="empty">
-            <h2>What are you in the mood for?</h2>
-            <p>
-              Try "something spicy under Rs 300 that arrives in 30 minutes". Genie will never put
-              something in your cart that you cannot eat.
-            </p>
-          </div>
-        )}
+      {route.name === 'chat' && (
+        <ChatPage
+          profile={profile}
+          turns={turns}
+          cart={cart}
+          order={live}
+          busy={busy}
+          spentPreviews={spentPreviews}
+          allergenLabel={allergenLabel}
+          onSend={(t, viaVoice) => void send(t, viaVoice)}
+          onConfirm={confirmPreview}
+          onPickDish={pickDish}
+          onCancel={(id) => void doCancel(id)}
+          onOpenCart={() => setCartOpen(true)}
+        />
+      )}
 
-        {turns.map((turn) =>
-          turn.role === 'user' ? (
-            <div key={turn.id} className="bubble bubble--user">
-              {turn.text}
-            </div>
-          ) : (
-            <div key={turn.id} style={{ display: 'contents' }}>
-              {turn.decision === 'ask' && (
-                <div className="reasoning">
-                  <b>Asking first.</b> {turn.rationale}
-                </div>
-              )}
-              {turn.trace.length > 0 && <ToolTrace steps={turn.trace} live={Boolean(turn.streaming)} />}
-              {(turn.text || turn.streaming) && (
-                <div className={turn.error ? 'bubble bubble--error' : 'bubble bubble--genie'}>
-                  {turn.text}
-                  {turn.streaming && <span className="caret" />}
-                </div>
-              )}
-              {turn.preview && (
-                <PreviewCard
-                  preview={turn.preview}
-                  pending={busy}
-                  spent={spentPreviews.includes(turn.preview.confirmation_id)}
-                  onConfirm={() => confirmPreview(turn.preview!)}
-                  onChange={() => void send('change something')}
-                />
-              )}
-            </div>
-          ),
-        )}
+      {route.name === 'browse' && <BrowsePage go={go} cityLabel={profile.city} />}
 
-        {order && <OrderTracker order={order} onCancel={doCancel} />}
-      </div>
+      {route.name === 'menu' && <MenuPage restaurantId={route.restaurantId} onAdd={addThroughGenie} />}
 
-      {cart && cart.items.length > 0 && (
-        <div className="cartbar">
+      {route.name === 'orders' && <OrdersPage orders={orders} onCancel={(id) => void doCancel(id)} />}
+
+      {route.name === 'you' && <YouPage profile={profile} onChange={setProfile} />}
+
+      {route.name !== 'chat' && cart && cart.items.length > 0 && (
+        <button type="button" className="cartbar" onClick={() => setCartOpen(true)} aria-haspopup="dialog">
           <span>
             {cart.item_count} item{cart.item_count > 1 ? 's' : ''}
             {cart.restaurant_name ? ` from ${cart.restaurant_name}` : ''}
           </span>
+          <span className="chev" aria-hidden>
+            view
+          </span>
           <span className="total">Rs {cart.total}</span>
-        </div>
+        </button>
       )}
 
-      <Composer
-        onSend={(t, viaVoice) => {
-          void send(t, viaVoice);
-        }}
-        busy={busy}
-        showSuggestions={turns.length === 0}
-      />
+      <TabBar active={route.name} go={go} />
 
-      <div className="footnote">
-        Allergens, diet and the confirm-before-order rule are enforced in the commerce API, not in
-        the prompt. Same tools at <code>/mcp</code>.
-      </div>
+      {cartOpen && cart && cart.items.length > 0 && (
+        <CartSheet
+          cart={cart}
+          onClose={() => setCartOpen(false)}
+          onAsk={(m) => {
+            go({ name: 'chat' });
+            void send(m);
+          }}
+        />
+      )}
     </div>
   );
 }

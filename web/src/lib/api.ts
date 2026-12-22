@@ -1,4 +1,4 @@
-import type { Cart, GenieEvent, Order, Profile } from '../types';
+import type { Cart, DishCard, GenieEvent, Order, Profile } from '../types';
 
 const TOKEN_KEY = 'twiggy.token';
 const SESSION_KEY = 'twiggy.session';
@@ -98,6 +98,73 @@ export async function updateProfile(patch: Partial<Profile> & { budget?: number 
 }
 
 // --------------------------------------------------------------- state ----
+
+// ------------------------------------------------------------- browse ----
+//
+// The catalogue, reachable without going through Genie. 120 restaurants and 3,000 dishes exist
+// behind the commerce API, and a chat-only UI never shows them: a diner who wants to look rather
+// than ask had nowhere to go. Diet and allergens still bind here, because the filtering happens in
+// the tool core rather than in this client.
+
+export interface RestaurantHit {
+  restaurant_id: string;
+  name: string;
+  city: string;
+  cuisine: string;
+  description: string;
+  rating: number;
+  price_band: string;
+  open_hours: string;
+  is_open_now: boolean;
+  distance_km: number;
+  eta_minutes: number;
+  data_sanitised: boolean;
+  matched_dishes: DishCard[];
+  match_count: number;
+}
+
+export async function searchRestaurants(params: {
+  q?: string;
+  cuisines?: string[];
+  max_price?: number;
+  min_rating?: number;
+  max_eta_minutes?: number;
+  spice_min?: number;
+  veg_only?: boolean;
+  open_now_only?: boolean;
+  limit?: number;
+}) {
+  const qs = new URLSearchParams();
+  if (params.q) qs.set('q', params.q);
+  if (params.cuisines?.length) qs.set('cuisines', params.cuisines.join(','));
+  if (params.max_price) qs.set('max_price', String(params.max_price));
+  if (params.min_rating) qs.set('min_rating', String(params.min_rating));
+  if (params.max_eta_minutes) qs.set('max_eta_minutes', String(params.max_eta_minutes));
+  if (params.spice_min) qs.set('spice_min', String(params.spice_min));
+  if (params.veg_only) qs.set('veg_only', 'true');
+  if (params.open_now_only === false) qs.set('open_now_only', 'false');
+  qs.set('limit', String(params.limit ?? 20));
+  return request<{ results: RestaurantHit[]; count: number; notes: string[]; relaxed: string[] }>(
+    `/api/restaurants?${qs.toString()}`,
+  );
+}
+
+export interface MenuResponse {
+  restaurant: Omit<RestaurantHit, 'matched_dishes' | 'match_count'>;
+  dishes: DishCard[];
+  dish_count: number;
+  safe_count: number;
+  blocked_count: number;
+  can_order_now: boolean;
+  closed_reason: string | null;
+  notes: string[];
+}
+
+export async function getMenu(restaurantId: string) {
+  return request<MenuResponse>(`/api/restaurants/${restaurantId}/menu?limit=50`);
+}
+
+// ---------------------------------------------------------------- cart ----
 
 export async function getCart() {
   return request<{ cart: Cart }>('/api/cart');
