@@ -170,6 +170,21 @@ The eight the brief requires, plus five that natural-language ordering genuinely
 | `list_orders` | Recent orders, for "the usual" | — |
 | `share_cart` | A link friends can add to, for a group order | — |
 
+### The production build, run before trusting it
+
+Docker is not installed here, so the image itself is unbuilt — but the Dockerfile's steps are npm
+commands, and those were run directly with the Postgres provider selected, then the compiled output
+booted with `node dist/index.js` under `NODE_ENV=production`. That found two things a passing
+`tsc` cannot:
+
+- The server **refuses to start** in production without real `JWT_SECRET` and `CONFIRMATION_SECRET`
+  values. That is the guard working; `render.yaml` generates both.
+- With `PUBLIC_URL` unset, `/api/eval/token` advertised `http://localhost:8787/mcp` — a useless
+  endpoint, from the one route the brief says automated tests call. It now falls back to
+  `RENDER_EXTERNAL_URL`, which Render exports on its own, so the deploy needs no manual follow-up.
+  Verified on the compiled build: it advertised `https://twiggy-genie.onrender.com/mcp`, and
+  `tools/list` over that build returned all 14 tools with both schemas.
+
 ### The traps, run against the server
 
 ```bash

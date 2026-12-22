@@ -33,11 +33,33 @@ function secret(key: string, devFallback: string): string {
   return v;
 }
 
+const port = num('PORT', 8787);
+
+/**
+ * The URL this server is reachable at from outside, which is not something it can know.
+ *
+ * It matters more than it looks: `/api/eval/token` and `/api/health` both advertise the MCP
+ * endpoint built from it, and that token endpoint is how the brief says automated tests find us.
+ * With PUBLIC_URL unset, a deployed server cheerfully hands a reviewer `http://localhost:8787/mcp`,
+ * which is useless to them -- and relying on someone remembering to set it after the first deploy
+ * makes a judged contract depend on a manual step. Render exports RENDER_EXTERNAL_URL on its own,
+ * so prefer that before falling back to the local address, and strip any trailing slash so the
+ * joined path never doubles it.
+ */
+export function resolvePublicUrl(
+  explicit: string | undefined,
+  fromHost: string | undefined,
+  localPort: number,
+): string {
+  const chosen = explicit?.trim() || fromHost?.trim() || `http://localhost:${localPort}`;
+  return chosen.replace(/\/+$/, '');
+}
+
 export const env = {
   nodeEnv,
   isProd,
-  port: num('PORT', 8787),
-  publicUrl: str('PUBLIC_URL', 'http://localhost:8787'),
+  port,
+  publicUrl: resolvePublicUrl(process.env.PUBLIC_URL, process.env.RENDER_EXTERNAL_URL, port),
   databaseUrl: str('DATABASE_URL', 'file:./dev.db'),
 
   jwtSecret: secret('JWT_SECRET', 'dev-only-jwt-secret-do-not-ship-0001'),

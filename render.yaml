@@ -4,10 +4,10 @@
 #   2. Render -> New -> Blueprint -> pick the repo.
 #   3. Set GEMINI_API_KEY in the dashboard, and GROQ_API_KEY too if you have one. Both are
 #      sync: false, so neither is ever committed.
-#   4. After the first deploy, set PUBLIC_URL to the service's URL and redeploy, so the MCP
-#      endpoint printed by /api/health and /api/eval/token is the public one.
 #
-# The MCP endpoint is then https://<service>.onrender.com/mcp
+# The MCP endpoint is then https://<service>.onrender.com/mcp, and /api/eval/token advertises it
+# without any further step: Render exports RENDER_EXTERNAL_URL, which the server falls back to when
+# PUBLIC_URL is unset. Set PUBLIC_URL only to override that, e.g. behind a custom domain.
 #
 # Why Gemini is the primary and Groq the fallback, rather than either alone: free tiers are
 # measured per day, and a day's testing does not fit in one of them. Groq allows 200,000 tokens a
@@ -32,6 +32,7 @@ services:
         value: production
       - key: PORT
         value: 8787
+      # Optional: RENDER_EXTERNAL_URL covers this automatically. Set it for a custom domain.
       - key: PUBLIC_URL
         sync: false
       - key: DATABASE_URL
