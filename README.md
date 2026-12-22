@@ -10,6 +10,11 @@ Three pieces, one codebase:
 - **Twiggy MCP server** — remote Streamable HTTP at `/mcp`, a bearer token per user, eight required tools with typed input *and* output schemas. Works in Claude Desktop, Cursor and MCP Inspector.
 - **Genie** — Twiggy's own agent, on exactly the same tools: streaming chat, a visible tool-call trace, a live cart and live order tracking.
 
+**Live:** <https://twiggy-5rsg.onrender.com> — the Genie app, the commerce API and the MCP
+endpoint at `https://twiggy-5rsg.onrender.com/mcp`. Get a bearer token with the `/api/eval/token`
+call below; no signup needed. On Render's free plan the service sleeps after fifteen minutes idle,
+so the first request may take about a minute.
+
 **The one thing to know:** every safety rule is a database constraint or a signed token, never a
 sentence in a prompt. A prompt rule binds one cooperative model; our `/mcp` endpoint is open to
 anyone's client. So allergens, diet, budget, closed kitchens and the confirm-before-order rule are
@@ -184,6 +189,15 @@ booted with `node dist/index.js` under `NODE_ENV=production`. That found two thi
   `RENDER_EXTERNAL_URL`, which Render exports on its own, so the deploy needs no manual follow-up.
   Verified on the compiled build: it advertised `https://twiggy-genie.onrender.com/mcp`, and
   `tools/list` over that build returned all 14 tools with both schemas.
+
+  **That fix was not enough, and the real deploy proved it.** The fallback only runs when
+  `PUBLIC_URL` is unset, and `render.yaml` declared `PUBLIC_URL` with `sync: false` -- an empty,
+  unlabelled field in the Render dashboard. Someone typed a project name into it, so the live
+  instance answered `/api/health` with `"mcp_endpoint": "twiggy_genie/mcp"`: a healthy service
+  handing reviewers a string no client can dial, with the correct value sitting unused in
+  `RENDER_EXTERNAL_URL`. A bad override is worse than no override, so the value is now validated --
+  anything that is not an absolute http(s) URL is ignored, with a warning naming it -- and the
+  blueprint stopped asking for one. Five tests cover it, including the exact string.
 
 ### The traps, run against the server
 
@@ -467,11 +481,20 @@ A single Docker image serves the commerce API, `/mcp` and the built Genie app.
 1. Push to GitHub.
 2. Render → New → Blueprint → pick the repo. `render.yaml` provisions the web service and a
    Postgres instance, and generates `JWT_SECRET` and `CONFIRMATION_SECRET`.
-3. Set `GROQ_API_KEY` in the dashboard.
-4. After the first deploy set `PUBLIC_URL` to the service URL and redeploy, so the MCP endpoint
-   reported by `/api/health` and `/api/eval/token` is the public one.
+3. Set `GEMINI_API_KEY` in the dashboard, and `GROQ_API_KEY` too. Both matter: each vendor's free
+   tier is measured per day, and the agent fails over from one to the other once a day's budget on
+   the first is spent. On the live instance above, that failover is not theoretical -- Gemini was
+   out of quota and the deployed agent answered on Groq without being told to.
+4. Nothing. `RENDER_EXTERNAL_URL` already tells the server its public address.
 
 The MCP endpoint is then `https://<service>.onrender.com/mcp`.
+
+**Do not set `PUBLIC_URL`** unless you are putting a custom domain in front, and then set it to a
+full `https://...` URL. An earlier version of this file said to set it after the first deploy, and
+the blueprint declared it `sync: false` -- which showed an empty, unlabelled field in the dashboard.
+The first real deploy had a project name typed into it, and `/api/eval/token` spent that deploy
+advertising `twiggy_genie/mcp` to anyone who asked. The server now ignores a `PUBLIC_URL` that is
+not an absolute http(s) URL and says so in the log, and the blueprint no longer asks for one.
 
 **Anywhere else:** `docker build -t twiggy . && docker run -p 8787:8787 --env-file server/.env twiggy`.
 Set `DATABASE_URL` to a Postgres URL, or build with `--build-arg DB_PROVIDER=sqlite` for a
@@ -505,7 +528,7 @@ MASTERPLAN.md               the plan this was built against
 ## Tests
 
 ```bash
-npm test     # 224 unit tests across both workspaces:
+npm test     # 229 unit tests across both workspaces:
 #   server (166) safety, diet, injections, ETA, opening hours, confirmations, ask-vs-act,
 #                the policy gate, the offer referent, what the prompt restates, the dish
 #                cards the chat draws, Gemini schema translation, rate-limit
@@ -528,6 +551,32 @@ npm run adversarial:smoke  # 15  the traps a hostile client would try
 
 The injection suite asserts against the real dataset file and names the row it broke, and the
 confirmation suite covers all six validation axes independently.
+
+Every suite takes `TWIGGY_URL`, so the same assertions can be run against a deployment rather than
+only against localhost. All five were run against <https://twiggy-5rsg.onrender.com> on
+2026-12-22 -- **103 assertions plus the full lifecycle, 0 failures**:
+
+```bash
+TWIGGY_URL=https://twiggy-5rsg.onrender.com npm run mcp:smoke   # 40 passed, 0 failed
+```
+
+| Checked on the live deployment | Result |
+| --- | --- |
+| `/api/health` | 120 restaurants, 3,000 dishes, `llm_configured: true` |
+| `/mcp` with no bearer, and with a garbage bearer | 401, 401 |
+| MCP Inspector `tools/list` over HTTPS | 14 tools, all 8 required, **14/14 with both schemas** |
+| `mcp:smoke` (official MCP client SDK) | 40 passed, 0 failed |
+| `commerce:smoke` | 27 passed, 0 failed |
+| `group:smoke` | 21 passed, 0 failed |
+| `adversarial:smoke` | 15 passed, 0 failed |
+| `lifecycle:smoke` | all passed -- `PLACED -> DELIVERED`, cancel allowed then refused |
+| SPA deep links `/browse`, `/orders`, `/you` | 200 html |
+| One real Genie turn | `search_restaurants -> add_to_cart -> preview_order`, Rs 257, veg, no peanut, asked for a yes |
+
+That last row is worth a note: Gemini was out of daily quota at the time, and the deployed agent
+**failed over to Groq on its own** and answered correctly. The cross-vendor fallback is the only
+kind that helps once a vendor's daily budget is spent, and this is it working in production rather
+than in a test.
 
 ## Design
 

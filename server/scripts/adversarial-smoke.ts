@@ -10,7 +10,9 @@
  */
 import { env } from '../src/env.js';
 
-const BASE = `http://localhost:${env.port}`;
+// A deployed server is the one that matters for the judged contract, so let these run
+// against it: TWIGGY_URL=https://... npx tsx scripts/<name>.ts
+const BASE = process.env.TWIGGY_URL ?? `http://localhost:${env.port}`;
 let passed = 0;
 let failed = 0;
 

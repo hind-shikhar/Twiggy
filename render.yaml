@@ -32,9 +32,11 @@ services:
         value: production
       - key: PORT
         value: 8787
-      # Optional: RENDER_EXTERNAL_URL covers this automatically. Set it for a custom domain.
-      - key: PUBLIC_URL
-        sync: false
+      # PUBLIC_URL is deliberately NOT declared here. Declaring it `sync: false` put an empty,
+      # unlabelled field in the dashboard, and the first real deploy had a project name typed into
+      # it -- after which /api/eval/token advertised `twiggy_genie/mcp` to reviewers. The server now
+      # ignores a PUBLIC_URL that is not an absolute http(s) URL, but the better fix is not to ask:
+      # RENDER_EXTERNAL_URL is already correct. Add PUBLIC_URL by hand only for a custom domain.
       - key: DATABASE_URL
         fromDatabase:
           name: twiggy-db

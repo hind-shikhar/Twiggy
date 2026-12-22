@@ -45,13 +45,43 @@ const port = num('PORT', 8787);
  * makes a judged contract depend on a manual step. Render exports RENDER_EXTERNAL_URL on its own,
  * so prefer that before falling back to the local address, and strip any trailing slash so the
  * joined path never doubles it.
+ *
+ * PUBLIC_URL is validated rather than trusted. Render's blueprint declares it `sync: false`, which
+ * shows an empty field in the dashboard with no hint of what shape the value takes, and the first
+ * real deploy had someone type a project name into it. The server then advertised
+ * `twiggy_genie/mcp` as its MCP endpoint -- a 200 OK on /api/health and a judged contract handing
+ * reviewers a string that is not a URL. A bad override is worse than no override, because
+ * RENDER_EXTERNAL_URL was sitting right there and correct, so anything that is not an absolute
+ * http(s) URL is ignored in favour of the next candidate.
  */
+function absoluteHttpUrl(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return undefined;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined;
+  return trimmed;
+}
+
 export function resolvePublicUrl(
   explicit: string | undefined,
   fromHost: string | undefined,
   localPort: number,
 ): string {
-  const chosen = explicit?.trim() || fromHost?.trim() || `http://localhost:${localPort}`;
+  const validExplicit = absoluteHttpUrl(explicit);
+  if (explicit?.trim() && !validExplicit) {
+    console.warn(
+      `[env] PUBLIC_URL is not an absolute http(s) URL (${JSON.stringify(explicit.trim())}); ` +
+        'ignoring it. Set it to something like https://your-app.onrender.com, or leave it unset ' +
+        'and let RENDER_EXTERNAL_URL supply the value.',
+    );
+  }
+  const chosen =
+    validExplicit || absoluteHttpUrl(fromHost) || `http://localhost:${localPort}`;
   return chosen.replace(/\/+$/, '');
 }
 

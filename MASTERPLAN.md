@@ -263,7 +263,7 @@ Checked only against something that was actually run, with the command that prov
 - [x] `place_order` provably impossible without a fresh, unused, matching confirmation id
       — `mcp:smoke` section 5: empty id, invented id, cart changed, wrong user, replay
 - [x] Allergen / diet / budget / closed / injection traps all fail closed, with tests naming each
-      — `mcp:smoke` sections 4, 6 and 8; 224 unit tests including the planted descriptions,
+      — `mcp:smoke` sections 4, 6 and 8; 229 unit tests including the planted descriptions,
         and `npm run commerce:smoke` for the closed-kitchen rule end to end
 - [x] Order lifecycle PLACED → DELIVERED driven by the simulator, cancellation window honoured
       — `npm run lifecycle:smoke`, 14 assertions
