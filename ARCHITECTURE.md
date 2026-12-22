@@ -391,6 +391,27 @@ order anything scored full marks on a budget trap. A safety check that never ran
 unsafe, but nothing was proved either, and a score should not be flattered by a test that did not
 execute.
 
+### A permit is not a safety certificate
+
+The confirmation id proves the diner approved *that cart*. It does not prove the cart is still safe
+to eat, and those are different claims. A profile can change between the preview and the placement:
+someone adds a peanut allergy after approving a cart that contains peanuts.
+
+So both `preview_order` and `place_order` re-run the full guardrail set over the cart's contents
+rather than trusting the permit. A valid, unexpired, unused id for a cart that has since become
+unsafe is refused with `ALLERGEN_BLOCKED`, not honoured.
+
+`npm run adversarial:smoke` is 15 assertions built around that gap, because it is the one an
+ordinary test suite misses: every guardrail test naturally checks the moment a dish is *added*,
+when the answer is easy. These check a cart that was legitimately filled and stopped being safe
+afterwards — the allergy added between add and preview, and the harder ordering, added between
+preview and place, where the attacker holds a permit the server itself issued.
+
+It also pins down the quieter properties: an allergic diner is never shown the dish at all, a
+quantity change cannot put a dish in a cart it was never added to, a direct add by id is refused
+with three safe alternatives rather than a bare no, and replaying a spent id does not buy a second
+dinner.
+
 ## Group orders: the link is the capability
 
 A shared cart could have been built by minting a guest account, or a scoped JWT, or a session that

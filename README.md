@@ -170,6 +170,18 @@ The eight the brief requires, plus five that natural-language ordering genuinely
 | `list_orders` | Recent orders, for "the usual" | — |
 | `share_cart` | A link friends can add to, for a group order | — |
 
+### The traps, run against the server
+
+```bash
+npm run adversarial:smoke   # 15 assertions: a cart that stops being safe
+```
+
+Guardrail tests naturally check the moment a dish is added, when the answer is easy. These check
+the gap a permit leaves open: a confirmation id proves the diner approved *that cart*, not that the
+cart is still safe. Add a peanut allergy between the preview and the placement and `place_order`
+refuses a valid, unexpired, unused id with `ALLERGEN_BLOCKED` — because both preview and place
+re-run the guardrails over the contents rather than trusting the permit.
+
 ### Verified in MCP Inspector
 
 Not only through our own smoke script — through the client the brief names:

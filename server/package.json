@@ -23,7 +23,8 @@
     "lifecycle:smoke": "tsx scripts/lifecycle-smoke.ts",
     "tokens": "tsx scripts/token-budget.ts",
     "group:smoke": "tsx scripts/group-smoke.ts",
-    "coverage": "tsx scripts/coverage.ts"
+    "coverage": "tsx scripts/coverage.ts",
+    "adversarial:smoke": "tsx scripts/adversarial-smoke.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
