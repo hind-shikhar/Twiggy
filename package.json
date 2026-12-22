@@ -18,7 +18,8 @@
     "lifecycle:smoke": "npm --prefix server run lifecycle:smoke",
     "group:smoke": "npm --prefix server run group:smoke",
     "test:server": "npm --prefix server run test",
-    "test:web": "npm --prefix web run test"
+    "test:web": "npm --prefix web run test",
+    "coverage": "npm --prefix server run coverage"
   },
   "engines": {
     "node": ">=20.9"

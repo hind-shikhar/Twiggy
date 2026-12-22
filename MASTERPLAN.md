@@ -301,9 +301,13 @@ Checked only against something that was actually run, with the command that prov
   bare sibling of its input, so nothing was announced to a screen reader, and two controls on the
   sign-in screen shared the accessible name "Log in". Both are fixed. What remains unverified is
   everything a test cannot see: layout, the live cart panel, and voice in and out.
-- **Thirteen of forty intents were never measured.** The success rate is over the 27 that ran. The
-  13 are the same seven templates the first 26 cover repeatedly, and each of those templates passed
-  earlier in the same run — but that is an argument, not a measurement.
+- **Thirteen of forty intents were never measured.** The success rate is over the 27 that ran.
+  `npm run coverage` checks what that leaves uncovered instead of hand-waving it: all 13 match an
+  intent that passed on text, diet, allergens and expectations, differing only in the diner's city,
+  and all six cities were measured at least once. That is coverage, not a pass — the city decides
+  which restaurants exist, which is what made intent 5 hard. Writing the script also corrected a
+  claim already in the README, which had said the 13 were *identical* to intents that passed; none
+  is, because the city always differs.
 - **An earlier run reported 37/38 (97.4%) and that number was wrong**, taken while the time-of-day
   hint was acting as a filter rather than a default. Superseded runs are kept in the archive rather
   than quoted.

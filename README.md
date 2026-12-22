@@ -367,9 +367,18 @@ Every per-constraint check passed: `diet_ok` 8/8, `no_allergen` 17/17, `max_tota
 **Thirteen intents never ran.** Gemini's 500-requests-a-day budget ran out at intent 27, and the
 failover to Groq then met *its* 200,000-tokens-a-day ceiling. A harness error is not a pass and
 not a failure — it is a measurement that did not happen, so it is reported in its own column
-rather than folded into either. Which intents are affected is an artefact of when the budget ran
-out: intents 27–38 and 40 are the same seven templates that intents 1–26 cover repeatedly, and
-each of those templates passed earlier in the same run.
+rather than folded into either.
+
+`npm run coverage` says what that leaves uncovered, and the answer is checkable rather than
+asserted: **all 13 match an intent that passed on text, diet, allergens and expectations, and
+differ only in the diner's city**; every one of the six cities was measured at least once. Read
+that as coverage, not as a pass. The city is not a free variable — it decides which restaurants
+exist, and that is precisely what made intent 5 hard, since there is no paneer biryani in Pune at
+all. An unmeasured intent is still unmeasured.
+
+(An earlier version of this section claimed the 13 were *the same templates* as ones that passed.
+Writing the script to check it showed that was wrong: nothing is identical, because the city
+always differs. The claim above is what the data actually supports.)
 
 **The latency figures include waiting, not just thinking.** A turn that hits a per-minute ceiling
 spends most of its wall clock asleep, and a model answering `503 UNAVAILABLE` is retried with
