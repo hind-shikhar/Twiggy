@@ -168,6 +168,7 @@ The eight the brief requires, plus five that natural-language ordering genuinely
 | `clear_cart` | Empties the cart | — |
 | `search_dishes` | Flat dish list, for substitutions | — |
 | `list_orders` | Recent orders, for "the usual" | — |
+| `share_cart` | A link friends can add to, for a group order | — |
 
 Every tool declares a zod input schema and a zod output schema; the MCP layer passes both to the
 SDK, so clients get validated `structuredContent`. `GET /api/tools` lists them without speaking
@@ -225,8 +226,30 @@ not place an order without a valid confirmation id, and Genie's own policy gate 
 agreement.
 
 Also working: streaming replies with a readable tool trace (G1), preference memory derived from
-past orders (G2), live order tracking pushed into the chat over SSE (G3), voice in and out, and
-Hinglish — "do plates bhejo, theek hai" parses, and replies mirror the language.
+past orders (G2), live order tracking pushed into the chat over SSE (G3), voice in and out,
+Hinglish — "do plates bhejo, theek hai" parses, and replies mirror the language — and suggestions
+that follow the time of day.
+
+### Group orders
+
+Ask Genie to share the cart, or `POST /api/cart/share`, and you get a link. Whoever opens it picks
+dishes as themselves, and the host places the order.
+
+The link is the whole permission, which is why there is nothing to sign in to. A 128-bit code from
+a CSPRNG grants exactly two things — read this one cart, add a dish to it — and there is no
+principal behind it to escalate: a holder cannot preview, place or cancel, cannot see the host's
+email or address, cannot reach any other cart, and the code is rejected outright if offered as a
+bearer token. It is cleared the moment the order is placed, so a link forwarded to a group chat
+does not stay live.
+
+Additions run through the same tool core as everything else, so **the host's allergens and diet
+are re-checked on every one**. A friend with the link cannot put a peanut dish in a
+peanut-allergic host's cart, and the refusal comes from the server, not from the page. One cart is
+one order on one account to one address, and the account's constraints are not negotiable by
+someone holding a URL.
+
+`npm run group:smoke` asserts all of that over real HTTP — 21 checks, including the four things
+the link must *not* permit.
 
 ---
 

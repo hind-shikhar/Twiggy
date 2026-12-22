@@ -10,6 +10,7 @@ import {
   streamChat,
   subscribeOrders,
 } from './lib/api';
+import { JoinGroup } from './components/JoinGroup';
 import { Onboarding } from './components/Onboarding';
 import { ToolTrace } from './components/ToolTrace';
 import { PreviewCard } from './components/PreviewCard';
@@ -195,6 +196,22 @@ export default function App() {
     () => (profile?.allergens.length ? profile.allergens.map((a) => a.replace('_', ' ')).join(', ') : null),
     [profile],
   );
+
+  /*
+   * A shared group-order link, before anything else.
+   *
+   * Checked ahead of the boot and profile branches because a friend following this link has no
+   * account and needs none -- sending them through onboarding would ask them to sign in to add a
+   * dish to someone else's cart. One path test rather than a router: it is the only route here.
+   */
+  const joinCode = window.location.pathname.match(/^\/join\/([a-f0-9]{32})$/)?.[1];
+  if (joinCode) {
+    return (
+      <div className="app">
+        <JoinGroup code={joinCode} />
+      </div>
+    );
+  }
 
   if (booting) {
     return (

@@ -15,7 +15,8 @@
     "mcp:smoke": "npm --prefix server run mcp:smoke",
     "db:postgres": "npm --prefix server run db:postgres",
     "db:sqlite": "npm --prefix server run db:sqlite",
-    "lifecycle:smoke": "npm --prefix server run lifecycle:smoke"
+    "lifecycle:smoke": "npm --prefix server run lifecycle:smoke",
+    "group:smoke": "npm --prefix server run group:smoke"
   },
   "engines": {
     "node": ">=20.9"

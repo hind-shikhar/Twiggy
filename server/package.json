@@ -21,7 +21,8 @@
     "eval": "tsx src/evals/run.ts",
     "mcp:smoke": "tsx scripts/mcp-smoke.ts",
     "lifecycle:smoke": "tsx scripts/lifecycle-smoke.ts",
-    "tokens": "tsx scripts/token-budget.ts"
+    "tokens": "tsx scripts/token-budget.ts",
+    "group:smoke": "tsx scripts/group-smoke.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",

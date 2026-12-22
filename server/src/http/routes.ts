@@ -6,11 +6,12 @@
  */
 
 import { Router, type Request, type Response } from 'express';
-import { prisma } from '../db.js';
+import { prisma, parseList } from '../db.js';
 import { env } from '../env.js';
 import { bus } from '../domain/events.js';
 import { ToolError } from '../domain/types.js';
 import { callTool, contextFor, REQUIRED_TOOL_NAMES, TOOLS } from '../tools/index.js';
+import { ownerOfSharedCart } from '../domain/cart.js';
 import {
   createEvalUser,
   createUser,
@@ -22,6 +23,19 @@ import {
 import { signAccessToken } from '../auth/tokens.js';
 import { requireAuth, rateLimit, wrap } from './middleware.js';
 
+/** Maps a tool error code to a status, so every caller reports the same failure the same way. */
+function sendToolError(res: Response, outcome: { error?: { code: string } }) {
+  const status =
+    outcome.error?.code === 'INVALID_INPUT'
+      ? 400
+      : outcome.error?.code.endsWith('NOT_FOUND') || outcome.error?.code === 'SHARE_LINK_INVALID'
+        ? 404
+        : outcome.error?.code === 'ALLERGEN_BLOCKED' || outcome.error?.code === 'DIET_BLOCKED'
+          ? 422
+          : 409;
+  res.status(status).json({ error: outcome.error });
+}
+
 /** Sends a tool outcome as HTTP, preserving the machine-readable error code. */
 async function runTool(req: Request, res: Response, name: string, args: unknown) {
   const ctx = await contextFor(req.userId!, 'rest');
@@ -30,15 +44,7 @@ async function runTool(req: Request, res: Response, name: string, args: unknown)
     res.json(outcome.result);
     return;
   }
-  const status =
-    outcome.error?.code === 'INVALID_INPUT'
-      ? 400
-      : outcome.error?.code.endsWith('NOT_FOUND')
-        ? 404
-        : outcome.error?.code === 'ALLERGEN_BLOCKED' || outcome.error?.code === 'DIET_BLOCKED'
-          ? 422
-          : 409;
-  res.status(status).json({ error: outcome.error });
+  sendToolError(res, outcome);
 }
 
 export function buildRouter(): Router {
@@ -233,6 +239,73 @@ export function buildRouter(): Router {
   // M2: cart
   // -------------------------------------------------------------------------
 
+  // ---- Group orders: the share link is the capability (bonus) ----------------
+  //
+  // No bearer token here on purpose. The 128-bit code IS the permission, and it permits exactly
+  // two things: read this one cart, and add a dish to it. There is no principal to escalate --
+  // a holder cannot place the order, cannot cancel, cannot see the owner's other carts or
+  // profile, and cannot reach any other account. Additions run through the same tool core as
+  // everything else, so the OWNER's diet and allergens are re-checked on every one: a friend
+  // with a link cannot put a peanut dish in a peanut-allergic person's cart.
+
+  r.get(
+    '/group/:code',
+    rateLimit(60),
+    wrap(async (req, res) => {
+      const cart = await ownerOfSharedCart(String(req.params.code));
+      if (!cart) throw new ToolError('SHARE_LINK_INVALID', 'That link is not valid any more.', {}, 404);
+
+      const ctx = await contextFor(cart.userId, 'rest');
+      const outcome = await callTool(ctx, 'view_cart', {});
+      if (!outcome.ok) return sendToolError(res, outcome);
+
+      // The menu they may order from, since a cart holds one restaurant.
+      const dishes = cart.restaurantId
+        ? await prisma.dish.findMany({
+            where: { restaurantId: cart.restaurantId },
+            orderBy: [{ rating: 'desc' }],
+            take: 40,
+          })
+        : [];
+
+      const view = (outcome.result as { cart: { items: unknown[]; total: number } }).cart;
+      res.json({
+        // Deliberately not the owner's email or address: a link holder is not the account holder.
+        host: cart.user.name,
+        restaurant_id: cart.restaurantId,
+        cart: view,
+        menu: dishes.map((d) => ({
+          dish_id: d.id,
+          name: d.name,
+          price: d.price,
+          veg_type: d.vegType,
+          spice_level: d.spiceLevel,
+          allergens: parseList(d.allergens),
+        })),
+      });
+    }),
+  );
+
+  r.post(
+    '/group/:code/items',
+    rateLimit(30),
+    wrap(async (req, res) => {
+      const cart = await ownerOfSharedCart(String(req.params.code));
+      if (!cart) throw new ToolError('SHARE_LINK_INVALID', 'That link is not valid any more.', {}, 404);
+
+      const { dish_id, qty, name } = req.body ?? {};
+      const addedBy = String(name ?? '').trim().slice(0, 40);
+      if (!addedBy) {
+        throw new ToolError('INVALID_INPUT', 'Tell us your name so the host knows whose dish it is.', {}, 400);
+      }
+
+      const ctx = await contextFor(cart.userId, 'rest');
+      const outcome = await callTool(ctx, 'add_to_cart', { dish_id, qty, added_by: addedBy });
+      if (!outcome.ok) return sendToolError(res, outcome);
+      res.json(outcome.result);
+    }),
+  );
+
   r.get('/cart', requireAuth, wrap(async (req, res) => runTool(req, res, 'view_cart', {})));
 
   r.post(
@@ -261,6 +334,14 @@ export function buildRouter(): Router {
     wrap(async (req, res) => {
       await runTool(req, res, 'update_cart_item', { dish_id: req.params.dishId, qty: 0 });
     }),
+  );
+
+  // The owner's side of a group order: hand out a link. Authenticated, unlike the /group routes,
+  // because minting the capability is the owner's privilege and using it is not.
+  r.post(
+    '/cart/share',
+    requireAuth,
+    wrap(async (req, res) => runTool(req, res, 'share_cart', {})),
   );
 
   r.delete('/cart', requireAuth, wrap(async (req, res) => runTool(req, res, 'clear_cart', {})));

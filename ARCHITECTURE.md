@@ -391,6 +391,35 @@ order anything scored full marks on a budget trap. A safety check that never ran
 unsafe, but nothing was proved either, and a score should not be flattered by a test that did not
 execute.
 
+## Group orders: the link is the capability
+
+A shared cart could have been built by minting a guest account, or a scoped JWT, or a session that
+represents "a friend of this host". Each of those creates a *principal* -- something with an
+identity that can be widened later, by a bug or by a feature. A capability URL creates none.
+
+The share code is 128 bits from a CSPRNG stored on the cart, and possession of it authorises
+exactly two operations against exactly that cart: read it, and add a dish. There is nothing to
+escalate because there is nobody to escalate. The `/api/group/:code` routes take no bearer token
+on purpose, and the code is useless as one -- `npm run group:smoke` asserts that offering it as
+`Authorization: Bearer` gets a 401, and that no group endpoint exists to preview, place or cancel.
+
+Two properties took care to get right.
+
+**The host's constraints bind a stranger.** A friend following the link has never seen the host's
+profile, and must not be able to work around it. Their addition goes through `add_to_cart` in the
+shared tool core under the *host's* resolved profile, so the allergen and diet guardrails run
+exactly as they would for the host -- a peanut dish is refused with `ALLERGEN_BLOCKED` to someone
+who does not know the host is allergic. This is the clearest payoff from routing every surface
+through one tool core: the feature inherited every guardrail without re-stating one of them.
+
+**A link must not outlive the order.** `shareCode` is set to null in the same write that marks the
+cart ORDERED, inside the placement transaction. A link pasted into a group chat stops working the
+moment the host pays, rather than quietly attaching a late dish to a completed order.
+
+What the holder deliberately cannot see is as important as what they can: the join payload carries
+the host's display name and the restaurant, and not their email or delivery address. A link holder
+is not the account holder.
+
 ## Trade-offs taken knowingly
 
 - **Stateless MCP.** A fresh `McpServer` per request means no session table to fall out of step

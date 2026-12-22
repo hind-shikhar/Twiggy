@@ -233,7 +233,12 @@ export async function placeOrder(profile: ResolvedProfile, args: PlaceOrderArgs)
       include: { restaurant: true, events: true },
     });
 
-    await tx.cart.update({ where: { id: cart.id }, data: { status: 'ORDERED' } });
+    // shareCode is cleared with the same write: a group link forwarded to a chat group must
+    // not stay live once the order is placed, or a late addition would join a paid order.
+    await tx.cart.update({
+      where: { id: cart.id },
+      data: { status: 'ORDERED', shareCode: null },
+    });
     return created;
   });
 

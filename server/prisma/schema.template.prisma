@@ -101,6 +101,9 @@ model Cart {
   restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
   /// ACTIVE | ORDERED | ABANDONED
   status       String      @default("ACTIVE")
+  /// Capability for a group order: whoever holds the link may add to THIS cart and nothing else.
+  /// Null until the owner shares it. Cleared when the cart is ordered, so a stale link is inert.
+  shareCode    String?     @unique
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 
@@ -119,6 +122,8 @@ model CartItem {
   qty       Int
   /// Price frozen when the item was added, so a reprice cannot silently change a previewed total.
   unitPrice Int
+  /// Display name of the friend who added this in a group order. Null means the cart's owner.
+  addedBy   String?
   addedAt   DateTime @default(now())
 
   @@unique([cartId, dishId])

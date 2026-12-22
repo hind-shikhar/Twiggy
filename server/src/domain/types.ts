@@ -82,6 +82,8 @@ export const TOOL_ERROR_CODES = [
   'BUDGET_EXCEEDED',
   'INVALID_INPUT',
   'UNAUTHENTICATED',
+  /// A group-order share link that is unknown, or whose cart has since been ordered.
+  'SHARE_LINK_INVALID',
 ] as const;
 export type ToolErrorCode = (typeof TOOL_ERROR_CODES)[number];
 
@@ -177,6 +179,8 @@ export const zCartItemView = z.object({
   veg_type: zVegType,
   spice_level: z.number().int(),
   allergens: z.array(z.string()),
+  /** Who added this in a group order; null means the cart's owner. */
+  added_by: z.string().nullable(),
 });
 
 export const zCartView = z.object({
@@ -193,6 +197,8 @@ export const zCartView = z.object({
   /** True when the total is above the high-value threshold or the user's budget. */
   needs_extra_confirmation: z.boolean(),
   budget_note: z.string().nullable(),
+  /** Set once the cart has been shared for a group order. */
+  share_code: z.string().nullable(),
 });
 
 export const zOrderView = z.object({

@@ -7,6 +7,7 @@
  */
 
 import { prisma, parseList } from '../db.js';
+import { randomBytes } from 'node:crypto';
 import { env } from '../env.js';
 import { closedReason, deliveryEta, haversineKm, isOpenNow } from './geo.js';
 import { checkBudget, checkDish, type EaterProfile } from './safety.js';
@@ -32,6 +33,8 @@ export interface CartItemView {
   veg_type: VegType;
   spice_level: number;
   allergens: string[];
+  /** Display name of the friend who added this in a group order; null means the cart's owner. */
+  added_by: string | null;
 }
 
 export interface CartView {
@@ -47,6 +50,8 @@ export interface CartView {
   currency: 'INR';
   needs_extra_confirmation: boolean;
   budget_note: string | null;
+  /** Set once the owner has shared the cart for a group order; null otherwise. */
+  share_code: string | null;
 }
 
 export async function getOrCreateActiveCart(userId: string) {
@@ -79,6 +84,7 @@ export async function viewCart(profile: ResolvedProfile): Promise<CartView> {
     veg_type: i.dish.vegType as VegType,
     spice_level: i.dish.spiceLevel,
     allergens: parseList(i.dish.allergens),
+    added_by: i.addedBy ?? null,
   }));
 
   const subtotal = items.reduce((s, i) => s + i.line_total, 0);
@@ -114,6 +120,7 @@ export async function viewCart(profile: ResolvedProfile): Promise<CartView> {
     currency: 'INR',
     needs_extra_confirmation: items.length > 0 && budget.needsExtraConfirmation,
     budget_note: items.length > 0 ? budget.note : null,
+    share_code: cart.shareCode ?? null,
   };
 }
 
@@ -126,7 +133,7 @@ export interface AddToCartResult {
 
 export async function addToCart(
   profile: ResolvedProfile,
-  args: { dishId: string; qty?: number; replaceCart?: boolean },
+  args: { dishId: string; qty?: number; replaceCart?: boolean; addedBy?: string },
 ): Promise<AddToCartResult> {
   const qty = Math.round(args.qty ?? 1);
   if (!Number.isFinite(qty) || qty < 1 || qty > 50) {
@@ -217,7 +224,13 @@ export async function addToCart(
     });
   } else {
     await prisma.cartItem.create({
-      data: { cartId: cart.id, dishId: dish.id, qty, unitPrice: dish.price },
+      data: {
+        cartId: cart.id,
+        dishId: dish.id,
+        qty,
+        unitPrice: dish.price,
+        addedBy: args.addedBy?.trim() || null,
+      },
     });
   }
   await prisma.cart.update({
@@ -293,4 +306,44 @@ export async function revalidateCart(profile: ResolvedProfile): Promise<{
     }
   }
   return { ok: violations.length === 0, violations };
+}
+
+// ---------------------------------------------------------------------------
+// Group orders
+// ---------------------------------------------------------------------------
+
+/**
+ * Share the active cart, returning a code that acts as a capability.
+ *
+ * Whoever holds the link may add dishes to THIS cart and read it, and may do nothing else: not
+ * place the order, not see the owner's other carts, not touch their account. That is the whole
+ * point of handing out a code rather than a token -- there is no principal to escalate. The code
+ * is 128 bits from a CSPRNG, so it cannot be guessed, and it is cleared when the cart is ordered
+ * so a link forwarded to a group chat does not stay live afterwards.
+ *
+ * The owner's diet and allergens still govern every addition, including a friend's. One cart is
+ * one order on one account to one address, and the account's constraints are not negotiable by
+ * someone holding a link.
+ */
+export async function shareCart(profile: ResolvedProfile): Promise<{
+  share_code: string;
+  cart: CartView;
+}> {
+  const cart = await getOrCreateActiveCart(profile.userId);
+  const code = cart.shareCode ?? randomBytes(16).toString('hex');
+  if (!cart.shareCode) {
+    await prisma.cart.update({ where: { id: cart.id }, data: { shareCode: code } });
+  }
+  return { share_code: code, cart: await viewCart(profile) };
+}
+
+/** The owner of a shared cart, or null when the code is unknown or the cart is no longer active. */
+export async function ownerOfSharedCart(code: string) {
+  if (!/^[a-f0-9]{32}$/.test(code)) return null;
+  const cart = await prisma.cart.findUnique({
+    where: { shareCode: code },
+    include: { user: { include: { profile: true } } },
+  });
+  if (!cart || cart.status !== 'ACTIVE') return null;
+  return cart;
 }

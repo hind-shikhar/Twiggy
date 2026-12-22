@@ -2,11 +2,22 @@
 #
 #   1. Push this repo to GitHub.
 #   2. Render -> New -> Blueprint -> pick the repo.
-#   3. Set GROQ_API_KEY in the dashboard (it is marked sync: false so it is never committed).
+#   3. Set GEMINI_API_KEY in the dashboard, and GROQ_API_KEY too if you have one. Both are
+#      sync: false, so neither is ever committed.
 #   4. After the first deploy, set PUBLIC_URL to the service's URL and redeploy, so the MCP
 #      endpoint printed by /api/health and /api/eval/token is the public one.
 #
 # The MCP endpoint is then https://<service>.onrender.com/mcp
+#
+# Why Gemini is the primary and Groq the fallback, rather than either alone: free tiers are
+# measured per day, and a day's testing does not fit in one of them. Groq allows 200,000 tokens a
+# day across a model, which is roughly fifteen ordering tasks with nothing left for a retry, and
+# two eval runs died on exactly that ceiling. Gemini allows 500 requests a day per model. With
+# both keys set the agent fails over from one vendor to the other, which is the only kind of
+# failover that helps once a vendor's daily budget is spent -- a sibling model shares it.
+#
+# On Render's free plan the service sleeps after fifteen minutes idle and takes roughly a minute
+# to wake. A client connecting to /mcp cold should allow for that first slow response.
 
 services:
   - type: web
@@ -40,13 +51,24 @@ services:
       - key: TRAVEL_SPEED_KMPH
         value: 20
       - key: LLM_PROVIDER
-        value: groq
+        value: gemini
+      # Measured available 4/4 on a day when gemini-3-flash-preview answered 0/4 and the 3.5 lite
+      # models were out of quota. Model names move; check server/.env.example before changing it.
+      - key: GEMINI_MODEL
+        value: gemini-3.1-flash-lite
+      - key: GEMINI_FALLBACK_MODEL
+        value: gemini-3.1-flash-lite
+      - key: GEMINI_API_KEY
+        sync: false
+      # Cross-provider fallback: used only when Gemini's daily budget is spent.
       - key: GROQ_MODEL
         value: openai/gpt-oss-120b
       - key: GROQ_FALLBACK_MODEL
         value: openai/gpt-oss-20b
       - key: GROQ_API_KEY
         sync: false
+      - key: AGENT_MAX_STEPS
+        value: 8
 
 databases:
   - name: twiggy-db

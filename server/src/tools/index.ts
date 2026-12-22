@@ -30,6 +30,7 @@ import {
   addToCart,
   clearCart,
   setCartItemQty,
+  shareCart,
   viewCart,
   DELIVERY_FEE,
   FREE_DELIVERY_ABOVE,
@@ -405,6 +406,11 @@ const addInput = z.object({
     .boolean()
     .optional()
     .describe('Only after the diner agrees to drop a cart from another restaurant.'),
+  added_by: z
+    .string()
+    .max(40)
+    .optional()
+    .describe('Group orders only: the friend who added this, set by the share link, not by you.'),
 });
 
 const addOutput = z.object({
@@ -434,6 +440,7 @@ const addTool: ToolDefinition<typeof addInput> = {
       dishId: args.dish_id,
       qty: args.qty ?? 1,
       replaceCart: args.replace_cart,
+      addedBy: args.added_by,
     });
     return { ok: true as const, ...result };
   },
@@ -757,6 +764,46 @@ const historyTool: ToolDefinition<typeof historyInput> = {
 // Registry
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// 13. share_cart  (group orders)
+// ---------------------------------------------------------------------------
+
+const shareInput = z.object({});
+const shareOutput = z.object({
+  share_code: z.string(),
+  share_url: z.string(),
+  cart: zCartView,
+  notes: z.array(z.string()),
+});
+
+const shareTool: ToolDefinition<typeof shareInput> = {
+  name: 'share_cart',
+  title: 'Share the cart for a group order',
+  modelDescription:
+    'Get a link friends can use to add dishes to this cart. Only the owner can place the order.',
+  description:
+    "Share the user's active cart so other people can add dishes to it from a link. Returns a share_url to hand out. Whoever opens it may read that cart and add to it, and nothing else -- they cannot place, cancel or see anything else on the account, and the owner's diet and allergens still apply to everything they add. The link stops working once the order is placed.",
+  input: shareInput,
+  output: shareOutput,
+  mutating: true,
+  handler: async (ctx) => {
+    const { share_code, cart } = await shareCart(ctx.profile);
+    const notes = [
+      'Anyone with this link can add dishes to this cart. Only you can place the order.',
+      `Your diet and allergens apply to what they add, so nothing unsafe for you can reach the cart.`,
+    ];
+    if (cart.restaurant_name) {
+      notes.push(`They can only add from ${cart.restaurant_name}, since a cart holds one restaurant.`);
+    }
+    return {
+      share_code,
+      share_url: `${env.publicUrl.replace(/\/$/, '')}/join/${share_code}`,
+      cart,
+      notes,
+    };
+  },
+};
+
 /** The eight tools the brief requires, in the order it lists them, then our helpers. */
 export const TOOLS: ToolDefinition<z.ZodObject<z.ZodRawShape>>[] = [
   searchTool,
@@ -772,6 +819,7 @@ export const TOOLS: ToolDefinition<z.ZodObject<z.ZodRawShape>>[] = [
   clearTool,
   dishSearchTool,
   historyTool,
+  shareTool,
 ] as unknown as ToolDefinition<z.ZodObject<z.ZodRawShape>>[];
 
 export const REQUIRED_TOOL_NAMES = [
