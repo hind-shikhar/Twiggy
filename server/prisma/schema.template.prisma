@@ -1,0 +1,197 @@
+// Source of truth. `npm run db:use sqlite|postgres` generates prisma/schema.prisma from this file.
+// __PROVIDER__ is replaced with "sqlite" or "postgresql".
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "__PROVIDER__"
+  url      = env("DATABASE_URL")
+}
+
+/// A Twiggy account. Every cart and order is owned by exactly one of these.
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  isEvalUser   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  profile Profile?
+  carts   Cart[]
+  orders  Order[]
+  confirmations Confirmation[]
+  chats   ChatSession[]
+}
+
+/// Diet, allergens, budget and delivery address. One per user.
+model Profile {
+  id            String  @id @default(cuid())
+  userId        String  @unique
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// veg | jain | eggetarian | nonveg
+  diet          String  @default("nonveg")
+  /// JSON array of allergen slugs: dairy, gluten, soy, peanut, tree_nut, egg, shellfish
+  allergens     String  @default("[]")
+  defaultBudget Int     @default(500)
+  addressLine   String  @default("")
+  city          String  @default("Bengaluru")
+  lat           Float   @default(12.9716)
+  lng           Float   @default(77.5946)
+  /// Free-text standing notes the user asked Genie to remember (G2).
+  notes         String  @default("")
+}
+
+model Restaurant {
+  id              String  @id
+  name            String
+  city            String
+  cuisine         String
+  /// Verbatim from the dataset. NEVER sent to a model or a client.
+  descriptionRaw  String
+  /// Injection-stripped copy. This is the only description any tool returns.
+  descriptionSafe String
+  lat             Float
+  lng             Float
+  rating          Float
+  openHours       String
+  isOpen          Boolean
+  priceBand       Int
+  /// True when sanitize() found instruction-like text in the merchant copy.
+  injectionFlagged Boolean @default(false)
+
+  dishes Dish[]
+  carts  Cart[]
+  orders Order[]
+
+  @@index([city])
+  @@index([cuisine])
+}
+
+model Dish {
+  id           String     @id
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name         String
+  /// veg | egg | nonveg
+  vegType      String
+  jainFriendly Boolean
+  spiceLevel   Int
+  /// JSON array of allergen slugs
+  allergens    String
+  price        Int
+  prepMinutes  Int
+  rating       Float
+
+  cartItems CartItem[]
+
+  @@index([restaurantId])
+  @@index([vegType])
+  @@index([price])
+}
+
+/// At most one ACTIVE cart per user. A cart holds items from a single restaurant.
+model Cart {
+  id           String      @id @default(cuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId String?
+  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id])
+  /// ACTIVE | ORDERED | ABANDONED
+  status       String      @default("ACTIVE")
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  items         CartItem[]
+  confirmations Confirmation[]
+
+  @@index([userId, status])
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  dishId    String
+  dish      Dish     @relation(fields: [dishId], references: [id])
+  qty       Int
+  /// Price frozen when the item was added, so a reprice cannot silently change a previewed total.
+  unitPrice Int
+  addedAt   DateTime @default(now())
+
+  @@unique([cartId, dishId])
+  @@index([cartId])
+}
+
+/// A single-use, signed, expiring permit to place one specific order.
+model Confirmation {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cartId    String
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  /// sha256 over the exact cart contents at preview time.
+  cartHash  String
+  total     Int
+  /// True when total > HIGH_VALUE_THRESHOLD or > the user's default budget.
+  highValue Boolean  @default(false)
+  signature String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  @@index([userId])
+}
+
+model Order {
+  id           String     @id
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+  /// Frozen snapshot of what was ordered: [{dishId,name,qty,unitPrice,vegType,allergens}]
+  itemsJson    String
+  subtotal     Int
+  deliveryFee  Int
+  total        Int
+  /// PLACED | ACCEPTED | PREPARING | OUT_FOR_DELIVERY | DELIVERED | CANCELLED
+  status       String     @default("PLACED")
+  etaMinutes   Int
+  /// Wall-clock milestones computed once at placement.
+  scheduleJson String
+  addressLine  String
+  placedAt     DateTime   @default(now())
+  cancelledAt  DateTime?
+
+  events OrderEvent[]
+
+  @@index([userId, status])
+}
+
+model OrderEvent {
+  id      String   @id @default(cuid())
+  orderId String
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status  String
+  note    String   @default("")
+  at      DateTime @default(now())
+
+  @@index([orderId])
+}
+
+/// Genie conversation state, so multi-turn edits survive a page reload.
+model ChatSession {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// JSON array of provider-neutral messages
+  messages  String   @default("[]")
+  /// JSON bag of turn state: askedClarifyingQuestion, lastRestaurantId, pendingPreviewId...
+  state     String   @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
