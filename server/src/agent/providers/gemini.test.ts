@@ -27,6 +27,49 @@ const perDay = JSON.stringify({
   },
 });
 
+/*
+ * Captured from the live API on 2026-12-22, not reconstructed. It settles the question the fix was
+ * built on: the per-day violation carries the SAME quotaMetric as the per-minute one, so the metric
+ * name can never distinguish them. Both of the signals the classifier now uses are present here --
+ * "PerDay" in the quotaId, and a retryDelay of nearly twenty-three hours.
+ */
+const realPerDay = JSON.stringify({
+  error: {
+    code: 429,
+    status: 'RESOURCE_EXHAUSTED',
+    message: 'You exceeded your current quota, please check your plan and billing details.',
+    details: [
+      {
+        '@type': 'type.googleapis.com/google.rpc.QuotaFailure',
+        violations: [
+          {
+            quotaMetric: 'generativelanguage.googleapis.com/generate_content_free_tier_requests',
+            quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier',
+            quotaValue: '500',
+          },
+        ],
+      },
+      { '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay: '81885s' },
+    ],
+  },
+});
+
+describe('the real 429 from the live API', () => {
+  it('is recognised as a spent day', () => {
+    expect(isDailyQuotaExhausted(realPerDay)).toBe(true);
+  });
+
+  it('states a wait of nearly a day, which is a budget by the structural test alone', () => {
+    expect(retryDelaySeconds(realPerDay)).toBe(81885);
+  });
+
+  it('carries the same metric name as a per-minute throttle, which is why that test was wrong', () => {
+    expect(realPerDay).toContain('generate_content_free_tier_requests');
+    expect(perMinute).toContain('generate_content_free_tier_requests');
+    expect(isDailyQuotaExhausted(perMinute)).toBe(false);
+  });
+});
+
 describe('isDailyQuotaExhausted', () => {
   it('does not mistake a per-minute throttle for a spent day', () => {
     expect(isDailyQuotaExhausted(perMinute)).toBe(false);
