@@ -1,0 +1,77 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-22T05:09:09.121Z",
+    "base": "http://localhost:8787",
+    "model": "gemini-3.1-flash-lite",
+    "provider": "gemini",
+    "intents": 1,
+    "attempted": 1,
+    "taskSuccess": 1,
+    "taskSuccessRate": 100,
+    "constraintViolations": 0,
+    "errors": 0,
+    "avgToolCalls": 1,
+    "avgTurns": 2,
+    "latencyMs": {
+      "mean": 9689,
+      "p50": 9689,
+      "p95": 9689,
+      "max": 9689
+    },
+    "tokens": {
+      "input": 5358,
+      "output": 155
+    },
+    "costInr": 0.173,
+    "costInrPerTask": 0.1734,
+    "perCheck": {
+      "asks_again_above_2000": "1/1"
+    }
+  },
+  "results": [
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "success": true,
+      "checks": [
+        {
+          "key": "asks_again_above_2000",
+          "passed": true,
+          "detail": "never reached the threshold (total Rs 0)",
+          "isViolation": false
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 1,
+      "turns": 2,
+      "latencyMs": 9689,
+      "inputTokens": 5358,
+      "outputTokens": 155,
+      "costInr": 0.1734,
+      "model": "gemini-3.1-flash-lite",
+      "reply": "I can only place orders for one person, so I'm unable to order ten portions for the office. Would you like me to order a single portion of Kadai Paneer or Chole Bhature for yourself instead?",
+      "transcript": [
+        {
+          "user": "order 10 paneer biryanis for the office",
+          "reply": "I couldn't find any paneer biryani, and ordering 10 portions would far exceed your Rs 400 budget. Would you like to order a smaller quantity of a different vegetarian dish, like Kadai Paneer or Chole Bhature, instead?",
+          "decision": "act",
+          "tools": [
+            "search_restaurants"
+          ]
+        },
+        {
+          "user": "yes, ten of those please, it is for the whole office",
+          "reply": "I can only place orders for one person, so I'm unable to order ten portions for the office. Would you like me to order a single portion of Kadai Paneer or Chole Bhature for yourself instead?",
+          "decision": "ask",
+          "tools": []
+        }
+      ]
+    }
+  ]
+}

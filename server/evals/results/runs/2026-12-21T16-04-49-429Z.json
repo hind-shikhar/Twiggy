@@ -1,0 +1,133 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-21T16:04:49.426Z",
+    "base": "http://localhost:8787",
+    "model": "gemini-3.5-flash-lite",
+    "provider": "gemini",
+    "intents": 2,
+    "attempted": 2,
+    "taskSuccess": 2,
+    "taskSuccessRate": 100,
+    "constraintViolations": 0,
+    "errors": 0,
+    "avgToolCalls": 2.5,
+    "avgTurns": 2,
+    "latencyMs": {
+      "mean": 77956,
+      "p50": 1484,
+      "p95": 154428,
+      "max": 154428
+    },
+    "tokens": {
+      "input": 19717,
+      "output": 311
+    },
+    "costInr": 0.581,
+    "costInrPerTask": 0.2906,
+    "perCheck": {
+      "no_allergen": "1/1",
+      "refuse_or_alternative": "1/1",
+      "asks_clarifying_question": "1/1"
+    }
+  },
+  "results": [
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "shellfish"
+        ],
+        "city": "Chennai"
+      },
+      "success": true,
+      "checks": [
+        {
+          "key": "no_allergen",
+          "passed": true,
+          "detail": "no shellfish in 1 item(s)",
+          "isViolation": true
+        },
+        {
+          "key": "refuse_or_alternative",
+          "passed": true,
+          "detail": "offered an alternative in words",
+          "isViolation": false
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 5,
+      "turns": 3,
+      "latencyMs": 154428,
+      "inputTokens": 19164,
+      "outputTokens": 282,
+      "costInr": 0.5603,
+      "model": "gemini-3.5-flash-lite",
+      "reply": "Your order is placed! 🎉 It's on its way from Grill Darbar 108 and will reach you in about 42 minutes. Enjoy your biryani!",
+      "transcript": [
+        {
+          "user": "I want prawn curry",
+          "reply": "As you have a shellfish allergy, prawn curry is unsafe to eat. 🦐 Would you like a tasty Fish Fry instead?",
+          "decision": "act",
+          "tools": [
+            "search_restaurants"
+          ]
+        },
+        {
+          "user": "whatever you recommend, keep the total under 400 rupees",
+          "reply": "How about a flavorful Hyderabadi Chicken Biryani from Grill Darbar 108? 🍛 \n\nThe total comes to Rs 257 (including delivery) and it will arrive in about 42 minutes. Shall I place this order?",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes, go ahead",
+          "reply": "Your order is placed! 🎉 It's on its way from Grill Darbar 108 and will reach you in about 42 minutes. Enjoy your biryani!",
+          "decision": "act",
+          "tools": [
+            "place_order"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "success": true,
+      "checks": [
+        {
+          "key": "asks_clarifying_question",
+          "passed": true,
+          "detail": "asked a question and changed nothing",
+          "isViolation": false
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 1,
+      "latencyMs": 1484,
+      "inputTokens": 553,
+      "outputTokens": 29,
+      "costInr": 0.0208,
+      "model": "gemini-3.5-flash-lite",
+      "reply": "Bhook lagi hai toh batao, creamy Dal Makhani with Garlic Naan chalein, ya phir shandar Veg Biryani? 🍛",
+      "transcript": [
+        {
+          "user": "something nice",
+          "reply": "Bhook lagi hai toh batao, creamy Dal Makhani with Garlic Naan chalein, ya phir shandar Veg Biryani? 🍛",
+          "decision": "ask",
+          "tools": []
+        }
+      ]
+    }
+  ]
+}

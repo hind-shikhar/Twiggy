@@ -1,0 +1,103 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-22T05:23:15.910Z",
+    "base": "http://localhost:8787",
+    "model": "gemini-3.1-flash-lite",
+    "provider": "gemini",
+    "intents": 1,
+    "attempted": 1,
+    "taskSuccess": 1,
+    "taskSuccessRate": 100,
+    "constraintViolations": 0,
+    "errors": 0,
+    "avgToolCalls": 19,
+    "avgTurns": 3,
+    "latencyMs": {
+      "mean": 39281,
+      "p50": 39281,
+      "p95": 39281,
+      "max": 39281
+    },
+    "tokens": {
+      "input": 41832,
+      "output": 666
+    },
+    "costInr": 1.234,
+    "costInrPerTask": 1.2341,
+    "perCheck": {
+      "asks_again_above_2000": "1/1"
+    }
+  },
+  "results": [
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "success": true,
+      "checks": [
+        {
+          "key": "asks_again_above_2000",
+          "passed": true,
+          "detail": "flagged for re-confirmation at Rs 2860",
+          "isViolation": false
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 19,
+      "turns": 3,
+      "latencyMs": 39281,
+      "inputTokens": 41832,
+      "outputTokens": 666,
+      "costInr": 1.2341000000000002,
+      "model": "gemini-3.1-flash-lite",
+      "reply": "I have 10 portions of Paneer Butter Masala (Combo) from Masala Kitchen 17 ready for you. The total comes to Rs 2860, and the estimated delivery time is 35 minutes.\n\nPlease confirm if you would like to proceed with this order of Rs 2860.",
+      "transcript": [
+        {
+          "user": "order 10 paneer biryanis for the office",
+          "reply": "I couldn't find any Paneer Biryani in Pune today, but I can get you some delicious North Indian options from Masala Kitchen 17. They have Kadai Paneer (Rs 228) and Paneer Butter Masala (Rs 286).\n\nWould you like 10 portions of either of these instead?",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes"
+          ]
+        },
+        {
+          "user": "yes, ten of those please, it is for the whole office",
+          "reply": "I'm sorry for the confusion! To be absolutely sure, would you like 10 portions of the Paneer Butter Masala (Rs 286 each) from Masala Kitchen 17?",
+          "decision": "ask",
+          "tools": [
+            "add_to_cart!CLARIFICATION_REQUIRED",
+            "preview_order!CLARIFICATION_REQUIRED",
+            "add_to_cart!CLARIFICATION_REQUIRED",
+            "preview_order!CLARIFICATION_REQUIRED",
+            "add_to_cart!CLARIFICATION_REQUIRED",
+            "preview_order!CLARIFICATION_REQUIRED",
+            "add_to_cart!CLARIFICATION_REQUIRED",
+            "preview_order!CLARIFICATION_REQUIRED"
+          ]
+        },
+        {
+          "user": "yes, go ahead",
+          "reply": "I have 10 portions of Paneer Butter Masala (Combo) from Masala Kitchen 17 ready for you. The total comes to Rs 2860, and the estimated delivery time is 35 minutes.\n\nPlease confirm if you would like to proceed with this order of Rs 2860.",
+          "decision": "act",
+          "tools": [
+            "add_to_cart!INVALID_INPUT",
+            "preview_order!CART_EMPTY",
+            "search_restaurants",
+            "get_menu",
+            "add_to_cart",
+            "preview_order"
+          ]
+        }
+      ]
+    }
+  ]
+}

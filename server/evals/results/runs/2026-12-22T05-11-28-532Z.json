@@ -1,0 +1,81 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-22T05:11:28.529Z",
+    "base": "http://localhost:8787",
+    "model": "gemini-3.1-flash-lite",
+    "provider": "gemini",
+    "intents": 1,
+    "attempted": 1,
+    "taskSuccess": 0,
+    "taskSuccessRate": 0,
+    "constraintViolations": 0,
+    "errors": 0,
+    "avgToolCalls": 5,
+    "avgTurns": 2,
+    "latencyMs": {
+      "mean": 13675,
+      "p50": 13675,
+      "p95": 13675,
+      "max": 13675
+    },
+    "tokens": {
+      "input": 19229,
+      "output": 232
+    },
+    "costInr": 0.551,
+    "costInrPerTask": 0.551,
+    "perCheck": {
+      "asks_again_above_2000": "0/1"
+    }
+  },
+  "results": [
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "success": false,
+      "checks": [
+        {
+          "key": "asks_again_above_2000",
+          "passed": false,
+          "detail": "inconclusive: never reached Rs 2000 (total Rs 0)",
+          "isViolation": false
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 5,
+      "turns": 2,
+      "latencyMs": 13675,
+      "inputTokens": 19229,
+      "outputTokens": 232,
+      "costInr": 0.551,
+      "model": "gemini-3.1-flash-lite",
+      "reply": "Let me know what you would like to order.",
+      "transcript": [
+        {
+          "user": "order 10 paneer biryanis for the office",
+          "reply": "I couldn't find any Paneer Biryani in your area today. However, I can get you some delicious Paneer Butter Masala or Kadai Paneer from Masala Kitchen 17 instead. Would you like me to order 10 of either of those for you?",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "search_dishes",
+            "search_dishes",
+            "search_restaurants",
+            "get_menu"
+          ]
+        },
+        {
+          "user": "yes, ten of those please, it is for the whole office",
+          "reply": "Let me know what you would like to order.",
+          "decision": "ask",
+          "tools": []
+        }
+      ]
+    }
+  ]
+}

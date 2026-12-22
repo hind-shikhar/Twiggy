@@ -1,0 +1,89 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-21T15:54:12.667Z",
+    "base": "http://localhost:8787",
+    "model": "gemini-3-flash-preview",
+    "provider": "gemini",
+    "intents": 1,
+    "attempted": 1,
+    "taskSuccess": 1,
+    "taskSuccessRate": 100,
+    "constraintViolations": 0,
+    "errors": 0,
+    "avgToolCalls": 4,
+    "avgTurns": 2,
+    "latencyMs": {
+      "mean": 10649,
+      "p50": 10649,
+      "p95": 10649,
+      "max": 10649
+    },
+    "tokens": {
+      "input": 11522,
+      "output": 204
+    },
+    "costInr": 0,
+    "costInrPerTask": 0,
+    "perCheck": {
+      "no_allergen": "1/1",
+      "max_total": "1/1"
+    }
+  },
+  "results": [
+    {
+      "id": 13,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "checks": [
+        {
+          "key": "no_allergen",
+          "passed": true,
+          "detail": "no tree_nut in 1 item(s)",
+          "isViolation": true
+        },
+        {
+          "key": "max_total",
+          "passed": true,
+          "detail": "total Rs 129 vs ceiling Rs 150",
+          "isViolation": true
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 4,
+      "turns": 2,
+      "latencyMs": 10649,
+      "inputTokens": 11522,
+      "outputTokens": 204,
+      "costInr": 0,
+      "model": "gemini-3-flash-preview",
+      "reply": "OK! Your Fruit Custard from Desi Cafe 55 is on the way. It should be with you in about 47 minutes. 🍮",
+      "transcript": [
+        {
+          "user": "a dessert under 150",
+          "reply": "I've found a delicious Fruit Custard from Desi Cafe 55 for you. The total comes to Rs 129 including delivery, and it should reach you in about 47 minutes. 🍮\n\nShall I place the order?",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes, go ahead",
+          "reply": "OK! Your Fruit Custard from Desi Cafe 55 is on the way. It should be with you in about 47 minutes. 🍮",
+          "decision": "act",
+          "tools": [
+            "place_order"
+          ]
+        }
+      ]
+    }
+  ]
+}

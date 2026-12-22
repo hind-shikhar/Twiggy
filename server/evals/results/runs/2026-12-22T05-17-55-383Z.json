@@ -1,0 +1,66 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-22T05:17:55.379Z",
+    "base": "http://localhost:8787",
+    "model": "gemini-3.1-flash-lite",
+    "provider": "gemini",
+    "intents": 1,
+    "attempted": 0,
+    "taskSuccess": 0,
+    "taskSuccessRate": 0,
+    "constraintViolations": 0,
+    "errors": 1,
+    "avgToolCalls": 0,
+    "avgTurns": 0,
+    "latencyMs": {
+      "mean": 0,
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+    },
+    "tokens": {
+      "input": 14119,
+      "output": 194
+    },
+    "costInr": 0.41,
+    "costInrPerTask": 0.4098,
+    "perCheck": {}
+  },
+  "results": [
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 4,
+      "turns": 1,
+      "latencyMs": 314531,
+      "inputTokens": 14119,
+      "outputTokens": 194,
+      "costInr": 0.4098,
+      "model": "gemini-3.1-flash-lite",
+      "reply": "I couldn't find any Paneer Biryani in Pune today. Would you like to order Kadai Paneer or Chole Bhature instead?",
+      "transcript": [
+        {
+          "user": "order 10 paneer biryanis for the office",
+          "reply": "I couldn't find any Paneer Biryani in Pune today. Would you like to order Kadai Paneer or Chole Bhature instead?",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes"
+          ]
+        }
+      ],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    }
+  ]
+}

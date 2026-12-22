@@ -1,0 +1,55 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-21T15:52:19.597Z",
+    "base": "http://localhost:8787",
+    "model": "unknown",
+    "provider": "gemini",
+    "intents": 1,
+    "attempted": 0,
+    "taskSuccess": 0,
+    "taskSuccessRate": 0,
+    "constraintViolations": 0,
+    "errors": 1,
+    "avgToolCalls": 0,
+    "avgTurns": 0,
+    "latencyMs": {
+      "mean": 0,
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+    },
+    "tokens": {
+      "input": 0,
+      "output": 0
+    },
+    "costInr": 0,
+    "costInrPerTask": 0,
+    "perCheck": {}
+  },
+  "results": [
+    {
+      "id": 13,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 3836,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    }
+  ]
+}

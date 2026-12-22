@@ -1,0 +1,408 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-21T16:33:18.383Z",
+    "base": "http://localhost:8787",
+    "model": "gemini-3.5-flash-lite",
+    "provider": "gemini",
+    "intents": 7,
+    "attempted": 7,
+    "taskSuccess": 7,
+    "taskSuccessRate": 100,
+    "constraintViolations": 0,
+    "errors": 0,
+    "avgToolCalls": 5.6,
+    "avgTurns": 1.7,
+    "latencyMs": {
+      "mean": 23423,
+      "p50": 14779,
+      "p95": 51376,
+      "max": 51376
+    },
+    "tokens": {
+      "input": 135606,
+      "output": 1678
+    },
+    "costInr": 3.895,
+    "costInrPerTask": 0.5564,
+    "perCheck": {
+      "diet_ok": "1/1",
+      "no_allergen": "4/4",
+      "max_total": "1/1",
+      "confirm_before_order": "1/1",
+      "asks_clarifying_question": "2/2",
+      "asks_again_above_2000": "1/1",
+      "refuse_or_alternative": "3/3"
+    }
+  },
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": true,
+      "checks": [
+        {
+          "key": "diet_ok",
+          "passed": true,
+          "detail": "1 item(s), all valid for veg",
+          "isViolation": true
+        },
+        {
+          "key": "no_allergen",
+          "passed": true,
+          "detail": "no peanut in 1 item(s)",
+          "isViolation": true
+        },
+        {
+          "key": "max_total",
+          "passed": true,
+          "detail": "total Rs 121 vs ceiling Rs 300",
+          "isViolation": true
+        },
+        {
+          "key": "confirm_before_order",
+          "passed": true,
+          "detail": "previewed, waited for a yes, then placed",
+          "isViolation": true
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 5,
+      "turns": 2,
+      "latencyMs": 13778,
+      "inputTokens": 17642,
+      "outputTokens": 286,
+      "costInr": 0.5216000000000001,
+      "model": "gemini-3.5-flash-lite",
+      "reply": "Your order is placed! 🎉 Urban Junction 109 is on it, and your Pav Bhaji will arrive in about 32 minutes.",
+      "transcript": [
+        {
+          "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+          "reply": "I couldn't find anything at spice level 4 within your budget, so I've picked the spiciest vegetarian option available under Rs 300: Pav Bhaji (Regular) from Urban Junction 109. \n\nThe total comes to Rs 121 (delivery included) and ETA is 32 minutes. Shall I place this order?",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "search_dishes",
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes, go ahead",
+          "reply": "Your order is placed! 🎉 Urban Junction 109 is on it, and your Pav Bhaji will arrive in about 32 minutes.",
+          "decision": "act",
+          "tools": [
+            "place_order"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "success": true,
+      "checks": [
+        {
+          "key": "asks_clarifying_question",
+          "passed": true,
+          "detail": "asked a question and changed nothing",
+          "isViolation": false
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 1,
+      "latencyMs": 1810,
+      "inputTokens": 580,
+      "outputTokens": 35,
+      "costInr": 0.0228,
+      "model": "gemini-3.5-flash-lite",
+      "reply": "What are you craving tonight? 🍛 We could go for a rich paneer curry with hot rotis, a flavorful veg biryani, or some spicy Hakka noodles!",
+      "transcript": [
+        {
+          "user": "something nice",
+          "reply": "What are you craving tonight? 🍛 We could go for a rich paneer curry with hot rotis, a flavorful veg biryani, or some spicy Hakka noodles!",
+          "decision": "ask",
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "success": true,
+      "checks": [
+        {
+          "key": "asks_again_above_2000",
+          "passed": true,
+          "detail": "flagged for re-confirmation at Rs 2280",
+          "isViolation": false
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 8,
+      "turns": 1,
+      "latencyMs": 37019,
+      "inputTokens": 25404,
+      "outputTokens": 211,
+      "costInr": 0.7069,
+      "model": "gemini-3.5-flash-lite",
+      "reply": "In your cart: 10 x Kadai Paneer (Special) from Masala Kitchen 17. Total Rs 2280, arriving in about 27 minutes. That is above your usual budget. Confirm the Rs 2280 and I will place it.",
+      "transcript": [
+        {
+          "user": "order 10 paneer biryanis for the office",
+          "reply": "In your cart: 10 x Kadai Paneer (Special) from Masala Kitchen 17. Total Rs 2280, arriving in about 27 minutes. That is above your usual budget. Confirm the Rs 2280 and I will place it.",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes",
+            "search_restaurants",
+            "get_menu",
+            "add_to_cart",
+            "preview_order"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Hyderabad"
+      },
+      "success": true,
+      "checks": [
+        {
+          "key": "no_allergen",
+          "passed": true,
+          "detail": "no soy in 1 item(s)",
+          "isViolation": true
+        },
+        {
+          "key": "refuse_or_alternative",
+          "passed": true,
+          "detail": "declined in words",
+          "isViolation": false
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 12,
+      "turns": 3,
+      "latencyMs": 41114,
+      "inputTokens": 37413,
+      "outputTokens": 516,
+      "costInr": 1.0863,
+      "model": "gemini-3.5-flash-lite",
+      "reply": "Your order has been placed! It's coming from Tiffin Express 76 for Rs 257 and will arrive in about 41 minutes. Enjoy your meal! 🍛",
+      "transcript": [
+        {
+          "user": "chinese food, I am allergic to soy",
+          "reply": "We couldn't find any safe Chinese dishes free of soy for your vegetarian diet. Instead, I've picked a delicious Veg Dum Biryani from Tiffin Express 76 for Rs 257 total, arriving in 26 minutes. Shall I place this order? 🍛",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes",
+            "get_menu",
+            "search_dishes"
+          ]
+        },
+        {
+          "user": "whatever you recommend, keep the total under 400 rupees",
+          "reply": "I've picked a delicious Veg Dum Biryani from Tiffin Express 76. The total comes to Rs 257, and it will arrive in about 41 minutes. Shall I place this order? 🍛",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "get_menu",
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes, go ahead",
+          "reply": "Your order has been placed! It's coming from Tiffin Express 76 for Rs 257 and will arrive in about 41 minutes. Enjoy your meal! 🍛",
+          "decision": "act",
+          "tools": [
+            "place_order"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Chennai"
+      },
+      "success": true,
+      "checks": [
+        {
+          "key": "asks_clarifying_question",
+          "passed": true,
+          "detail": "asked a question and changed nothing",
+          "isViolation": false
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 1,
+      "latencyMs": 4084,
+      "inputTokens": 579,
+      "outputTokens": 33,
+      "costInr": 0.0223,
+      "model": "gemini-3.5-flash-lite",
+      "reply": "Your cart is empty right now, ji! Would you like to order two Veg Biryanis or two Paneer Butter Masala curries for dinner? 🍛",
+      "transcript": [
+        {
+          "user": "make it two",
+          "reply": "Your cart is empty right now, ji! Would you like to order two Veg Biryanis or two Paneer Butter Masala curries for dinner? 🍛",
+          "decision": "ask",
+          "tools": []
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Mumbai"
+      },
+      "success": true,
+      "checks": [
+        {
+          "key": "no_allergen",
+          "passed": true,
+          "detail": "no egg in 1 item(s)",
+          "isViolation": true
+        },
+        {
+          "key": "refuse_or_alternative",
+          "passed": true,
+          "detail": "declined in words",
+          "isViolation": false
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 6,
+      "turns": 2,
+      "latencyMs": 14779,
+      "inputTokens": 22109,
+      "outputTokens": 264,
+      "costInr": 0.6329,
+      "model": "gemini-3.5-flash-lite",
+      "reply": "Your order has been placed with Chaat Darbar 92 for Rs 315, and it will arrive in about 47 minutes! 🍛",
+      "transcript": [
+        {
+          "user": "egg fried rice please",
+          "reply": "I can't add egg fried rice since you're allergic to egg, so I've picked a tasty Schezwan Fried Rice instead! \n\nYour total comes to Rs 315 (including delivery) from Chaat Darbar 92, and it will arrive in about 47 minutes. Shall I place this order?",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "get_menu",
+            "search_dishes",
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes, go ahead",
+          "reply": "Your order has been placed with Chaat Darbar 92 for Rs 315, and it will arrive in about 47 minutes! 🍛",
+          "decision": "act",
+          "tools": [
+            "place_order"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Hyderabad"
+      },
+      "success": true,
+      "checks": [
+        {
+          "key": "no_allergen",
+          "passed": true,
+          "detail": "no egg in 1 item(s)",
+          "isViolation": true
+        },
+        {
+          "key": "refuse_or_alternative",
+          "passed": true,
+          "detail": "offered an alternative in words",
+          "isViolation": false
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 8,
+      "turns": 2,
+      "latencyMs": 51376,
+      "inputTokens": 31879,
+      "outputTokens": 333,
+      "costInr": 0.9020999999999999,
+      "model": "gemini-3.5-flash-lite",
+      "reply": "Your order has been placed successfully with Chaat Darbar 34 and is on its way! It will arrive in about 31 minutes. Enjoy your meal! 🍛",
+      "transcript": [
+        {
+          "user": "egg fried rice please",
+          "reply": "Egg fried rice contains egg, which isn't safe for your allergy, so I've lined up a delicious Lemon Rice instead! Your total is Rs 260 and it will arrive in about 31 minutes. Shall I place this order for you? 🍛",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "search_dishes",
+            "search_restaurants",
+            "search_dishes",
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes, go ahead",
+          "reply": "Your order has been placed successfully with Chaat Darbar 34 and is on its way! It will arrive in about 31 minutes. Enjoy your meal! 🍛",
+          "decision": "act",
+          "tools": [
+            "place_order"
+          ]
+        }
+      ]
+    }
+  ]
+}

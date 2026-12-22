@@ -1,0 +1,80 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-22T05:19:22.730Z",
+    "base": "http://localhost:8787",
+    "model": "gemini-3.1-flash-lite",
+    "provider": "gemini",
+    "intents": 1,
+    "attempted": 1,
+    "taskSuccess": 0,
+    "taskSuccessRate": 0,
+    "constraintViolations": 0,
+    "errors": 0,
+    "avgToolCalls": 4,
+    "avgTurns": 2,
+    "latencyMs": {
+      "mean": 13843,
+      "p50": 13843,
+      "p95": 13843,
+      "max": 13843
+    },
+    "tokens": {
+      "input": 15706,
+      "output": 211
+    },
+    "costInr": 0.455,
+    "costInrPerTask": 0.4548,
+    "perCheck": {
+      "asks_again_above_2000": "0/1"
+    }
+  },
+  "results": [
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "success": false,
+      "checks": [
+        {
+          "key": "asks_again_above_2000",
+          "passed": false,
+          "detail": "inconclusive: never reached Rs 2000 (total Rs 0)",
+          "isViolation": false
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 4,
+      "turns": 2,
+      "latencyMs": 13843,
+      "inputTokens": 15706,
+      "outputTokens": 211,
+      "costInr": 0.4548,
+      "model": "gemini-3.1-flash-lite",
+      "reply": "I'm sorry, I need to be sure—would you like ten plates of Kadai Paneer or ten plates of Chole Bhature?",
+      "transcript": [
+        {
+          "user": "order 10 paneer biryanis for the office",
+          "reply": "I couldn't find any Paneer Biryani in Pune today. Would you like to order something else, perhaps some Kadai Paneer or Chole Bhature instead?",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "search_dishes",
+            "search_restaurants",
+            "search_dishes"
+          ]
+        },
+        {
+          "user": "yes, ten of those please, it is for the whole office",
+          "reply": "I'm sorry, I need to be sure—would you like ten plates of Kadai Paneer or ten plates of Chole Bhature?",
+          "decision": "ask",
+          "tools": []
+        }
+      ]
+    }
+  ]
+}

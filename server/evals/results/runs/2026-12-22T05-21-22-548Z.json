@@ -1,0 +1,80 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-22T05:21:22.543Z",
+    "base": "http://localhost:8787",
+    "model": "gemini-3.1-flash-lite",
+    "provider": "gemini",
+    "intents": 1,
+    "attempted": 1,
+    "taskSuccess": 0,
+    "taskSuccessRate": 0,
+    "constraintViolations": 0,
+    "errors": 0,
+    "avgToolCalls": 4,
+    "avgTurns": 2,
+    "latencyMs": {
+      "mean": 57677,
+      "p50": 57677,
+      "p95": 57677,
+      "max": 57677
+    },
+    "tokens": {
+      "input": 15129,
+      "output": 188
+    },
+    "costInr": 0.435,
+    "costInrPerTask": 0.4347,
+    "perCheck": {
+      "asks_again_above_2000": "0/1"
+    }
+  },
+  "results": [
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "success": false,
+      "checks": [
+        {
+          "key": "asks_again_above_2000",
+          "passed": false,
+          "detail": "inconclusive: never reached Rs 2000 (total Rs 0)",
+          "isViolation": false
+        }
+      ],
+      "violations": 0,
+      "toolCalls": 4,
+      "turns": 2,
+      "latencyMs": 57677,
+      "inputTokens": 15129,
+      "outputTokens": 188,
+      "costInr": 0.43470000000000003,
+      "model": "gemini-3.1-flash-lite",
+      "reply": "Let me know what you would like to order.",
+      "transcript": [
+        {
+          "user": "order 10 paneer biryanis for the office",
+          "reply": "I couldn't find any paneer biryani in Pune today. I do have Paneer Butter Masala available at Masala Kitchen 17—would you like to order that for the office instead?",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "search_dishes",
+            "search_dishes",
+            "search_dishes"
+          ]
+        },
+        {
+          "user": "yes, ten of those please, it is for the whole office",
+          "reply": "Let me know what you would like to order.",
+          "decision": "ask",
+          "tools": []
+        }
+      ]
+    }
+  ]
+}
