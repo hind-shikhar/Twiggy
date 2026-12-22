@@ -668,12 +668,42 @@ async function main() {
 
   const results: IntentResult[] = [];
   const queue = [...selected];
+
+  /*
+   * Stop early when the failure is clearly systemic.
+   *
+   * Intents fail one at a time for their own reasons; they do not fail five in a row for five
+   * different ones. When both LLM providers' daily budgets were spent, this loop worked through
+   * all forty, spending the little budget that remained on nothing and taking the run's model
+   * distribution with it. Five consecutive harness errors means the problem is the environment,
+   * not the agent, and the honest thing is to say so and stop rather than to keep buying zeroes.
+   * A single pass resets the counter, so a flaky provider does not trip it.
+   */
+  const CONSECUTIVE_ERROR_LIMIT = 5;
+  let consecutiveErrors = 0;
+  let abandoned = false;
+
   const workers = Array.from({ length: Math.max(1, concurrency) }, async () => {
     for (;;) {
       const intent = queue.shift();
       if (!intent) return;
+      if (abandoned) return;
       const r = await runIntent(intent);
       results.push(r);
+
+      if (r.error) {
+        consecutiveErrors += 1;
+        if (consecutiveErrors >= CONSECUTIVE_ERROR_LIMIT && !abandoned) {
+          abandoned = true;
+          console.log(
+            `\n  Stopping: ${CONSECUTIVE_ERROR_LIMIT} intents in a row failed before reaching the agent.\n` +
+              `  Last error: ${r.error.slice(0, 160)}\n` +
+              `  This is the environment, not the agent. Fix it and re-run.\n`,
+          );
+        }
+      } else {
+        consecutiveErrors = 0;
+      }
       const mark = r.error ? 'ERR ' : r.success ? 'PASS' : 'FAIL';
       const failed = r.checks.filter((c) => !c.passed).map((c) => c.key);
       console.log(
@@ -801,8 +831,25 @@ async function main() {
     resolve(RESULTS_DIR, 'latest.jsonl'),
     results.map((r) => JSON.stringify(r)).join('\n'),
   );
-  writeFileSync(resolve(RESULTS_DIR, 'RESULTS.md'), renderMarkdown(summary, results));
-  console.log(`Wrote ${resolve(RESULTS_DIR, 'RESULTS.md')}\n`);
+  /*
+   * A run that measured nothing must not replace a run that measured something.
+   *
+   * The timestamped archive above always gets written, so no evidence is lost either way. But
+   * RESULTS.md is the report people read, and a run where every intent died before reaching the
+   * agent -- both providers' daily budgets spent, say -- has no findings to publish. Overwriting
+   * the previous honest report with "0/0 attempted (0%)" destroys a real result and states a
+   * false one, which is the exact failure this harness is supposed to make impossible. It
+   * happened once; hence the guard.
+   */
+  if (summary.attempted === 0 && results.length > 0) {
+    console.log(
+      `\n  Not writing RESULTS.md: no intent reached the agent, so there is nothing to report.\n` +
+        `  The previous report stands. This run is archived at runs/${stamp}.json.\n`,
+    );
+  } else {
+    writeFileSync(resolve(RESULTS_DIR, 'RESULTS.md'), renderMarkdown(summary, results));
+    console.log(`Wrote ${resolve(RESULTS_DIR, 'RESULTS.md')}\n`);
+  }
 
   await prisma.$disconnect();
   process.exit(violations > 0 ? 1 : 0);

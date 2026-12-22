@@ -1,0 +1,146 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-22T06:48:34.218Z",
+    "base": "http://localhost:8787",
+    "model": "unknown",
+    "provider": "gemini",
+    "intents": 5,
+    "attempted": 0,
+    "taskSuccess": 0,
+    "taskSuccessRate": 0,
+    "constraintViolations": 0,
+    "errors": 5,
+    "avgToolCalls": 0,
+    "avgTurns": 0,
+    "latencyMs": {
+      "mean": 0,
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+    },
+    "tokens": {
+      "input": 0,
+      "output": 0
+    },
+    "costInr": 0,
+    "costInrPerTask": 0,
+    "perCheck": {}
+  },
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 712,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "profile": {
+        "diet": "jain",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 398,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "shellfish"
+        ],
+        "city": "Chennai"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 406,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 447,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 385,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    }
+  ]
+}

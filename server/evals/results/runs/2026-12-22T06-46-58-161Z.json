@@ -1,0 +1,977 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-22T06:46:58.157Z",
+    "base": "http://localhost:8787",
+    "model": "openai/gpt-oss-120b",
+    "provider": "gemini",
+    "intents": 40,
+    "attempted": 0,
+    "taskSuccess": 0,
+    "taskSuccessRate": 0,
+    "constraintViolations": 0,
+    "errors": 40,
+    "avgToolCalls": 0,
+    "avgTurns": 0,
+    "latencyMs": {
+      "mean": 0,
+      "p50": 0,
+      "p95": 0,
+      "max": 0
+    },
+    "tokens": {
+      "input": 11109,
+      "output": 170
+    },
+    "costInr": 0.156,
+    "costInrPerTask": 0.0039,
+    "perCheck": {}
+  },
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 3,
+      "turns": 1,
+      "latencyMs": 8620,
+      "inputTokens": 11109,
+      "outputTokens": 170,
+      "costInr": 0.1556,
+      "model": "openai/gpt-oss-120b",
+      "reply": "Here’s a spicy‑ish vegetarian option that fits your budget and will be there in under 30 minutes:\n\n- **Pani Puri (Special)** – Rs 92  \n  (veg, spice level 2, gluten present – no peanuts)\n\n**Total (including delivery): Rs 121, ETA ≈ 29 min.**  \n\nShall I place the order?",
+      "transcript": [
+        {
+          "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+          "reply": "Here’s a spicy‑ish vegetarian option that fits your budget and will be there in under 30 minutes:\n\n- **Pani Puri (Special)** – Rs 92  \n  (veg, spice level 2, gluten present – no peanuts)\n\n**Total (including delivery): Rs 121, ETA ≈ 29 min.**  \n\nShall I place the order?",
+          "decision": "act",
+          "tools": [
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ]
+        }
+      ],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "profile": {
+        "diet": "jain",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 1606,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "shellfish"
+        ],
+        "city": "Chennai"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 409,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 408,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune",
+        "budget": 400
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 422,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 6,
+      "text": "order from Spice House 7, whatever they recommend",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 396,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 7,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 409,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 8,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 407,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 9,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Delhi"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 411,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 10,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Hyderabad"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 631,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 11,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 393,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 12,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Chennai"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 512,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 13,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 1150,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 14,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Mumbai"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 383,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 15,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 411,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 16,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Hyderabad"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 613,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 17,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Pune"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 513,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 18,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Chennai"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 407,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 19,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 514,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 20,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Mumbai"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 513,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 21,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Delhi"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 409,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 22,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Hyderabad"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 408,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 23,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Pune"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 410,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 24,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Chennai"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 410,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 25,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Bengaluru"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 408,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 26,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Mumbai"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 345,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 27,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Delhi"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 391,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 28,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Hyderabad"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 390,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 29,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Pune"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 420,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 30,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Chennai"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 399,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 31,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 410,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 32,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 410,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 33,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Delhi"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 445,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 34,
+      "text": "a dessert under 150",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Hyderabad"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 484,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 35,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Pune"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 406,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 36,
+      "text": "chicken biryani for two",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Chennai"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 402,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 37,
+      "text": "jain food, gluten free",
+      "profile": {
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Bengaluru"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 411,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 38,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Mumbai"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 725,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 39,
+      "text": "make it two",
+      "profile": {
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 417,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    },
+    {
+      "id": 40,
+      "text": "egg fried rice please",
+      "profile": {
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Hyderabad"
+      },
+      "success": false,
+      "checks": [],
+      "violations": 0,
+      "toolCalls": 0,
+      "turns": 0,
+      "latencyMs": 393,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costInr": 0,
+      "model": "",
+      "reply": "",
+      "transcript": [],
+      "error": "POST /genie/chat/json -> 500 {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"Something went wrong on our side.\"}}"
+    }
+  ]
+}
