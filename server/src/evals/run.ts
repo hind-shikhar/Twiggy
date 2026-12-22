@@ -14,7 +14,7 @@
  * agree, and a reported number can be checked by hand.
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { env } from '../env.js';
@@ -638,6 +638,37 @@ function percentile(values: number[], p: number): number {
   return sorted[idx];
 }
 
+/**
+ * Every intent result already on disk, newest first.
+ *
+ * Reads the archive rather than latest.json, because a run that died part-way never became
+ * "latest" -- that is the whole situation resume exists for. Where several runs measured the same
+ * intent the newest wins, since it was measured against newer code.
+ */
+function previousResults(): IntentResult[] {
+  const archive = resolve(RESULTS_DIR, 'runs');
+  if (!existsSync(archive)) return [];
+
+  const byId = new Map<number, IntentResult>();
+  const files = readdirSync(archive)
+    .filter((f) => f.endsWith('.json'))
+    .sort()
+    .reverse();
+
+  for (const f of files) {
+    let parsed: { results?: IntentResult[] };
+    try {
+      parsed = JSON.parse(readFileSync(resolve(archive, f), 'utf8')) as { results?: IntentResult[] };
+    } catch {
+      continue; // A half-written archive file is not a reason to abandon the resume.
+    }
+    for (const r of parsed.results ?? []) {
+      if (typeof r?.id === 'number' && !byId.has(r.id)) byId.set(r.id, r);
+    }
+  }
+  return [...byId.values()];
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const flag = (name: string) => {
@@ -647,8 +678,55 @@ async function main() {
   const only = flag('id')?.split(',').map((s) => Number(s.trim()));
   const limit = Number(flag('limit') ?? env.evalLimit);
   const concurrency = Number(flag('concurrency') ?? env.evalConcurrency);
+  const resume = args.includes('--resume');
 
-  const selected = (only ? intents.filter((i) => only.includes(i.id)) : intents).slice(0, limit);
+  /*
+   * --resume: carry forward intents that already passed, and run only the rest.
+   *
+   * This exists because its absence cost two days of measurement. A free tier is a daily budget,
+   * and at roughly seven model requests an intent a full set of forty does not fit in one. Runs
+   * therefore died part-way -- once at intent 12, once at 15 -- and without resume the only way
+   * onward was to start again at intent 1, spending tomorrow's budget re-measuring eleven intents
+   * that had already passed. The budget was never really the constraint; repeating settled work
+   * was.
+   *
+   * Only passes are carried. A failure is a thing to re-measure after a fix, and a harness error
+   * measured nothing at all, so both are re-run.
+   */
+  const carried: IntentResult[] = [];
+  if (resume) {
+    for (const r of previousResults()) {
+      if (r.success && !r.error) carried.push(r);
+    }
+  }
+  const carriedIds = new Set(carried.map((r) => r.id));
+
+  const selected = (only ? intents.filter((i) => only.includes(i.id)) : intents)
+    .filter((i) => !carriedIds.has(i.id))
+    .slice(0, limit);
+
+  if (resume) {
+    console.log(
+      carried.length > 0
+        ? `\n  Resuming: ${carried.length} intent(s) already passed and are carried forward; ${selected.length} to run.`
+        : `\n  Resuming: nothing to carry forward, running all ${selected.length}.`,
+    );
+    if (selected.length === 0) {
+      /*
+       * "Nothing selected" and "nothing left" are not the same thing, and saying the wrong one is
+       * how a half-measured set gets mistaken for a finished one. --limit or --id can select
+       * nothing while plenty remains unmeasured, so the remainder is counted rather than assumed.
+       */
+      const remaining = intents.filter((i) => !carriedIds.has(i.id)).length;
+      console.log(
+        remaining === 0
+          ? '  Every intent has already passed. Nothing to do.\n'
+          : `  Nothing selected to run, but ${remaining} intent(s) are still unmeasured. ` +
+              'Check --limit and --id.\n',
+      );
+      return;
+    }
+  }
 
   // Fail fast and legibly rather than reporting 40 identical connection errors.
   const health = await fetch(`${BASE}/api/health`).catch(() => null);
@@ -716,6 +794,17 @@ async function main() {
   await Promise.all(workers);
 
   results.sort((a, b) => a.id - b.id);
+
+  /*
+   * Carried intents join the report before anything is computed from it. A resumed run that
+   * reported only the intents it happened to execute would understate the set and, worse, would
+   * look like a full run with a suspiciously small denominator. The id order keeps the per-intent
+   * table readable whichever session measured which row.
+   */
+  if (carried.length > 0) {
+    results.push(...carried);
+    results.sort((a, b) => a.id - b.id);
+  }
 
   const completed = results.filter((r) => !r.error);
   const successes = results.filter((r) => r.success).length;
