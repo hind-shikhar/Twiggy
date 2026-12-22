@@ -283,9 +283,12 @@ Checked only against something that was actually run, with the command that prov
         must refuse
 - [ ] **Repo made public** — the brief requires it; it is still private and only its owner can
       change that
-- [ ] `/mcp` reachable over HTTPS, verified in MCP Inspector **and** Claude Desktop
-      — verified locally through the official MCP client SDK, and `render.yaml` is ready; the
-        deploy itself needs the owner's Render account
+- [x] `/mcp` verified in **MCP Inspector**, the client the brief names
+      — `tools/list` reports 14 tools, all eight required among them, every one carrying both an
+        input and an output schema; `tools/call` exercises a real search and gets
+        `CONFIRMATION_INVALID` for a forged id. The command is in the README.
+- [ ] `/mcp` reachable over **HTTPS**, and verified in Claude Desktop
+      — `render.yaml` is ready and the image builds; the deploy needs the owner's Render account
 - [x] At least two bonus features working live
       — group orders is asserted end to end over HTTP; voice, Hinglish and time-of-day
         suggestions are built, and the first two have not been seen in a browser

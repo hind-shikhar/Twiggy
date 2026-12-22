@@ -170,6 +170,30 @@ The eight the brief requires, plus five that natural-language ordering genuinely
 | `list_orders` | Recent orders, for "the usual" | — |
 | `share_cart` | A link friends can add to, for a group order | — |
 
+### Verified in MCP Inspector
+
+Not only through our own smoke script — through the client the brief names:
+
+```bash
+npm run dev:server
+TOKEN=$(curl -s -X POST localhost:8787/api/eval/token -H 'content-type: application/json' \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' | jq -r .token)
+
+npx @modelcontextprotocol/inspector@latest --cli --transport http \
+  --server-url http://localhost:8787/mcp --header "Authorization: Bearer $TOKEN" \
+  --method tools/list
+```
+
+Inspector reports 14 tools, all eight the brief requires among them, and **all 14 carrying both an
+input and an output schema**. `tools/call` works the same way, guardrails included — a forged
+confirmation id comes back as `CONFIRMATION_INVALID` with `isError: true`:
+
+```bash
+npx @modelcontextprotocol/inspector@latest --cli --transport http \
+  --server-url http://localhost:8787/mcp --header "Authorization: Bearer $TOKEN" \
+  --method tools/call --tool-name place_order --tool-arg confirmation_id=cnf_forged
+```
+
 Every tool declares a zod input schema and a zod output schema; the MCP layer passes both to the
 SDK, so clients get validated `structuredContent`. `GET /api/tools` lists them without speaking
 MCP.
