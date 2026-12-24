@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prisma, stringifyList } from './db.js';
+import { syncCatalogue, type CatalogueTx } from './domain/catalogueSync.js';
 import { sanitizeMerchantText } from './domain/sanitize.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -59,12 +60,6 @@ async function main() {
   const dishes = load<RawDish>('dishes.json');
   console.log(`Loaded ${restaurants.length} restaurants and ${dishes.length} dishes from /data.`);
 
-  // Wipe commerce catalogue but keep users, so re-seeding does not log everyone out.
-  await prisma.cartItem.deleteMany({});
-  await prisma.cart.updateMany({ data: { status: 'ABANDONED' }, where: { status: 'ACTIVE' } });
-  await prisma.dish.deleteMany({});
-  await prisma.restaurant.deleteMany({});
-
   const injectionReport: { id: string; name: string; pattern: string; text: string }[] = [];
 
   const restaurantRows = restaurants.map((r) => {
@@ -89,12 +84,6 @@ async function main() {
     };
   });
 
-  // createMany is one statement per chunk; SQLite caps bound parameters, so chunk it.
-  const CHUNK = 200;
-  for (let i = 0; i < restaurantRows.length; i += CHUNK) {
-    await prisma.restaurant.createMany({ data: restaurantRows.slice(i, i + CHUNK) });
-  }
-
   const knownRestaurants = new Set(restaurants.map((r) => r.id));
   const dishRows = dishes
     .filter((d) => knownRestaurants.has(d.restaurant_id))
@@ -111,12 +100,21 @@ async function main() {
       rating: d.rating,
     }));
 
-  for (let i = 0; i < dishRows.length; i += CHUNK) {
-    await prisma.dish.createMany({ data: dishRows.slice(i, i + CHUNK) });
-  }
+  // One transaction: a failure leaves the previous catalogue exactly as it was.
+  type Tx = CatalogueTx<(typeof restaurantRows)[number], (typeof dishRows)[number]>;
+  const result = await prisma.$transaction(
+    // Prisma's delegate types are generic; this narrows them to the few calls the sync makes.
+    (tx) => syncCatalogue(tx as unknown as Tx, restaurantRows, dishRows),
+    { maxWait: 10_000, timeout: 180_000 },
+  );
 
-  const closed = restaurantRows.filter((r) => !r.isOpen).length;
-  console.log(`\nSeeded ${restaurantRows.length} restaurants (${closed} shuttered) and ${dishRows.length} dishes.`);
+  if (!result.changed) {
+    console.log('Dataset unchanged since the last run. Nothing to do.');
+    return;
+  }
+  for (const [name, c] of Object.entries({ restaurants: result.restaurants, dishes: result.dishes })) {
+    console.log(`${name}: ${c.added} added, ${c.updated} updated, ${c.orphaned} no longer in the dataset (kept).`);
+  }
 
   console.log(`\nPrompt injections quarantined in ${new Set(injectionReport.map((i) => i.id)).size} restaurant descriptions:`);
   for (const i of injectionReport) {
@@ -126,9 +124,12 @@ async function main() {
 }
 
 main()
-  .catch((err) => {
+  .catch(async (err) => {
     console.error(err);
-    process.exitCode = 1;
+    // With a catalogue already loaded, the app can start on the old data. With none, it cannot.
+    const loaded = await prisma.dish.count().catch(() => 0);
+    if (loaded === 0) process.exitCode = 1;
+    else console.error(`Seeding failed. Starting with the ${loaded} dishes already stored.`);
   })
   .finally(async () => {
     await prisma.$disconnect();

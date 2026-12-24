@@ -200,3 +200,10 @@ model ChatSession {
 
   @@index([userId])
 }
+
+/// Fingerprint of the dataset last loaded, so an unchanged dataset is not written again.
+model SeedState {
+  id        String   @id
+  hash      String
+  updatedAt DateTime @updatedAt
+}

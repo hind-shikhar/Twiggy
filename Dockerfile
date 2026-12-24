@@ -39,7 +39,7 @@ COPY --from=build /app/data ./data
 
 EXPOSE 8787
 
-# `prisma db push` on boot keeps a fresh database in step; the seed is idempotent for the
-# catalogue and leaves user accounts alone.
+# `prisma db push` on boot keeps a fresh database in step. Seeding is its own step: it writes only
+# when the dataset has changed, never deletes, and a failure does not stop an already loaded app.
 WORKDIR /app/server
 CMD ["sh", "-c", "npx prisma db push --skip-generate --accept-data-loss && node dist/seed.js && node dist/index.js"]
