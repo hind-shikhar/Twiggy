@@ -27,7 +27,7 @@ import {
 } from './guard.js';
 import { recallPreferences } from './memory.js';
 import { buildSystemPrompt, FINAL_TURN_NUDGE } from './prompt.js';
-import { stripReasoning } from './reasoning.js';
+import { stripReasoning, trimEchoedTail } from './reasoning.js';
 import { buildFallbackChain, buildProvider } from './providers/index.js';
 import { LlmError, type LlmMessage, type LlmProvider, type LlmToolDef } from './providers/types.js';
 
@@ -800,7 +800,7 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
    * model's own deliberation. If that is all there was, fall back to a line that at least invites
    * them to continue.
    */
-  const spoken = stripReasoning(reply);
+  const spoken = trimEchoedTail(stripReasoning(reply), opts.message);
   reply = spoken || 'Sorry -- I lost my thread there. Could you say that again?';
 
   // A change the reply reports but no tool made is corrected before the diner reads it.

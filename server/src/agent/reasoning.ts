@@ -46,3 +46,18 @@ export function stripReasoning(reply: string): string {
   if (tail.length < 20 || !/[.!?]/.test(tail)) return '';
   return tail;
 }
+
+/**
+ * Drop a few words of the diner's own message echoed after the closing question, as in
+ * "Shall I place the order? pani puri". Only an unpunctuated tail made entirely of words the
+ * diner typed is removed, so a real sentence is left alone.
+ */
+export function trimEchoedTail(reply: string, message: string): string {
+  const match = /^([\s\S]*\?)\s+([\p{L}\p{M}\p{N} '-]+)$/u.exec(reply.trim());
+  if (!match) return reply;
+  const [, body, tail] = match;
+  const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  const said = new Set(words(message));
+  const echoed = words(tail!);
+  return echoed.length > 0 && echoed.length <= 4 && echoed.every((w) => said.has(w)) ? body! : reply;
+}

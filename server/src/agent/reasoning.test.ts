@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stripReasoning } from './reasoning.js';
+import { stripReasoning, trimEchoedTail } from './reasoning.js';
 
 /* The leaking replies below are verbatim from real eval runs, not invented. */
 describe('stripReasoning', () => {
@@ -32,5 +32,25 @@ describe('stripReasoning', () => {
   it('handles an empty or blank reply', () => {
     expect(stripReasoning('')).toBe('');
     expect(stripReasoning('   \n  ')).toBe('');
+  });
+});
+
+describe('trimEchoedTail', () => {
+  const asked = 'add one pani puri to my cart';
+
+  it('drops the dish name echoed after the closing question', () => {
+    expect(trimEchoedTail('Shall I place the order? pani puri', asked)).toBe('Shall I place the order?');
+    expect(trimEchoedTail('Shall I place the order?\npani puri', asked)).toBe('Shall I place the order?');
+  });
+
+  it('keeps real text after a question', () => {
+    for (const reply of [
+      'Shall I place the order? Say yes.',
+      'Shall I place the order? Just say yes',
+      'Shall I place the order? 😋',
+      'Shall I place the order?',
+    ]) {
+      expect(trimEchoedTail(reply, asked)).toBe(reply);
+    }
   });
 });
