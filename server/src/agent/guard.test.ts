@@ -438,3 +438,17 @@ describe('noteRemovedDishes', () => {
     expect(noteRemovedDishes('Done.', [], before, [])).toBe('Done.');
   });
 });
+
+describe('gateToolCall: a yes to a preview already shown', () => {
+  it('refuses to re-price, so the order can still be placed', () => {
+    const state = previewed();
+    const yes = act('yes, place the order', state);
+    expect(gateToolCall('preview_order', {}, state, yes).code).toBe('CONFIRMATION_PENDING');
+    expect(gateToolCall('place_order', { confirmation_id: 'cnf_abc123' }, state, yes).allow).toBe(true);
+  });
+
+  it('allows a new preview once the old confirmation has been dropped', () => {
+    const state = previewed({ pendingConfirmationId: null });
+    expect(gateToolCall('preview_order', {}, state, act('yes', state)).allow).toBe(true);
+  });
+});

@@ -347,7 +347,9 @@ export function gateToolCall(
     analysis.isAffirmation &&
     state.pendingConfirmationId &&
     state.previewShownInEarlierTurn &&
-    ['add_to_cart', 'update_cart_item', 'clear_cart'].includes(name)
+    // Re-pricing counts too: a fresh preview is one they have not seen, so place_order would then
+    // be refused and their yes would never turn into an order.
+    ['add_to_cart', 'update_cart_item', 'clear_cart', 'preview_order'].includes(name)
   ) {
     return {
       allow: false,

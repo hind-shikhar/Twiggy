@@ -626,6 +626,8 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
       }
 
       applyToolOutcome(state, call.name, outcome.ok, outcome.result);
+      // A confirmation the server rejected (expired, stale cart) must not block a new preview.
+      if (call.name === 'place_order' && !outcome.ok) state.pendingConfirmationId = null;
       if (outcome.error?.code === 'CART_MIXED_RESTAURANT') {
         // The next "yes" answers the swap question, not an order previewed earlier.
         state.cartChoicePending = true;
