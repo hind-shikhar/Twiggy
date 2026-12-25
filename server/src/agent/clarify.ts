@@ -107,6 +107,10 @@ const AFFIRMATIONS =
 const REJECTIONS =
   /^(\s*(no|nope|nah|cancel|stop|don'?t|dont|nahi|nahin|rehne do|mat karo|not now|wait)\b[\s.!]*)+$/i;
 
+/** "cancel my order", "where is my order": about an order already placed, so nothing to clarify. */
+export const ORDER_REQUEST =
+  /\b(cancel|track|status of|where(?:'?s| is))\b[^.!?]{0,20}\border\b|\border\b[^.!?]{0,20}\b(cancel|status)\b/i;
+
 /** Pulls numbers out of "under 300", "below Rs 300", "<= 300", "300 rupees", "300 ke andar". */
 function extractMaxTotal(text: string): number | null {
   const patterns = [
@@ -267,6 +271,9 @@ export function analyzeMessage(text: string, state: TurnState): MessageAnalysis 
     );
   }
   if (isRejection) return act('User declined; acknowledge and stop.');
+  if (ORDER_REQUEST.test(message)) {
+    return act('About an existing order: use track_order or cancel_order; the latest order is meant unless they name one.');
+  }
 
   // One question per task, no more. A second question is worse than a reasonable guess.
   if (state.clarifyCount >= 1) {

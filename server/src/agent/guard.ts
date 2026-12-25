@@ -429,3 +429,32 @@ export function applyToolOutcome(
     state.previewShownInEarlierTurn = false;
   }
 }
+
+/** Tools that change the cart or an order. Only these can back up a "done" in the reply. */
+const CHANGING_TOOLS = new Set(['add_to_cart', 'update_cart_item', 'place_order', 'cancel_order']);
+
+/** First-person claims of a finished change: "I have removed", "I've added". */
+const CLAIMED_CHANGE =
+  /\bI(?:['’]ve| have)?\s+(?:now\s+|already\s+|just\s+)?(?:removed|added|updated|replaced|swapped|cleared|changed|placed|cancell?ed)\b/i;
+
+/**
+ * A small model will sometimes report a change it never made. Asked to swap a dish for one the
+ * diner is allergic to, it refused the swap, said it had removed the old dish, and called no tool.
+ * Returns the line to show instead, or null when the reply is backed by what actually ran.
+ */
+export function correctUnbackedClaim(
+  reply: string,
+  calls: { name: string; ok: boolean }[],
+  cart: { name: string; qty: number }[],
+): string | null {
+  if (!CLAIMED_CHANGE.test(reply)) return null;
+  if (calls.some((c) => c.ok && CHANGING_TOOLS.has(c.name))) return null;
+
+  const kept = reply
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !CLAIMED_CHANGE.test(sentence));
+  const truth = cart.length
+    ? `Your cart has not changed: it still has ${cart.map((i) => `${i.qty} x ${i.name}`).join(', ')}.`
+    : 'Nothing has been changed, and your cart is empty.';
+  return [truth, ...kept].join(' ');
+}

@@ -1,6 +1,6 @@
 import { env } from '../../env.js';
 import { AnthropicProvider } from './anthropic.js';
-import { GeminiProvider } from './gemini.js';
+import { GeminiProvider, IMPATIENT, PATIENT } from './gemini.js';
 import { OpenAICompatibleProvider } from './openaiCompatible.js';
 import { LlmError, type LlmProvider } from './types.js';
 
@@ -75,6 +75,7 @@ export function buildProvider(modelOverride?: string): LlmProvider {
         env.geminiApiKey,
         modelOverride ?? env.geminiModel,
         GEMINI_PRICING[modelOverride ?? env.geminiModel],
+        buildFallbackChain().length > 0 ? IMPATIENT : PATIENT,
       );
 
     case 'openai-compatible':
@@ -122,6 +123,8 @@ export function buildFallbackChain(): LlmProvider[] {
           env.geminiApiKey,
           env.geminiFallbackModel,
           GEMINI_PRICING[env.geminiFallbackModel],
+          // Patient only when it is the last resort.
+          env.groqApiKey ? IMPATIENT : PATIENT,
         ),
       );
     }

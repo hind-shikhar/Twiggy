@@ -11,9 +11,10 @@ import { prisma, parseJson } from '../db.js';
 import { env } from '../env.js';
 import { callTool, contextFor, TOOLS, type ToolContext } from '../tools/index.js';
 import { loadProfile } from '../auth/users.js';
-import { analyzeMessage, clarificationBrief, type MessageAnalysis } from './clarify.js';
+import { analyzeMessage, clarificationBrief, ORDER_REQUEST, type MessageAnalysis } from './clarify.js';
 import {
   applyToolOutcome,
+  correctUnbackedClaim,
   dishCardsInResult,
   dishesInResult,
   emptyState,
@@ -430,6 +431,8 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
   /** The last successful preview of this turn, kept so the closing line can be built from it. */
   let lastPreview: PreviewShape | null = null;
   let steps = 0;
+  /** Lines in the cart as of the last tool that reported it. An empty cart is owed no preview. */
+  let cartLines = cartView?.items?.length ?? 0;
   let malformedStreak = 0;
   let active = provider;
 
@@ -509,6 +512,7 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
     const owesPreview =
       response.toolCalls.length === 0 &&
       state.cartTouchedThisTurn &&
+      cartLines > 0 &&
       state.previewsThisTurn === 0 &&
       analysis.decision !== 'ask';
 
@@ -575,7 +579,19 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
       }
 
       // The gate may correct arguments the diner's own words settle; it never does so silently.
-      const effectiveArgs = gate.patch ? { ...call.args, ...gate.patch } : call.args;
+      let effectiveArgs = gate.patch ? { ...call.args, ...gate.patch } : call.args;
+
+      /*
+       * "cancel my order" names no id, and the agent has no tool that lists orders, so it gave up
+       * and sent the diner to support. When their own words ask for it, it is the latest order.
+       */
+      if (call.name === 'cancel_order' && !effectiveArgs.order_id && ORDER_REQUEST.test(opts.message)) {
+        const past = await callTool(ctx, 'list_orders', { limit: 1 });
+        const latest = past.ok
+          ? (past.result as { orders?: { order_id: string }[] }).orders?.[0]?.order_id
+          : undefined;
+        if (latest) effectiveArgs = { ...effectiveArgs, order_id: latest };
+      }
       if (gate.patch) emit({ type: 'status', text: `Genie policy: ${gate.note ?? 'arguments corrected'}.` });
 
       emit({ type: 'tool_call', id: call.id, name: call.name, args: effectiveArgs });
@@ -628,6 +644,8 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
       // 3. Push state the UI cares about.
       const r = (outcome.result ?? {}) as Record<string, unknown>;
       if (outcome.ok) {
+        const items = (r.cart as { items?: unknown[] } | undefined)?.items;
+        if (items) cartLines = items.length;
         if (r.cart) emit({ type: 'cart', cart: r.cart });
         if (call.name === 'preview_order') {
           lastPreview = outcome.result as PreviewShape;
@@ -658,7 +676,12 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
    * reached by a path the in-loop check cannot see. The invariant is only an invariant if it holds
    * on every exit.
    */
-  if (state.cartTouchedThisTurn && state.previewsThisTurn === 0 && analysis.decision !== 'ask') {
+  if (
+    state.cartTouchedThisTurn &&
+    cartLines > 0 &&
+    state.previewsThisTurn === 0 &&
+    analysis.decision !== 'ask'
+  ) {
     emit({ type: 'status', text: 'Pricing the cart before asking you to confirm.' });
     const forced = await callTool(ctx, 'preview_order', {});
     emit({ type: 'tool_call', id: 'forced_preview_final', name: 'preview_order', args: {} });
@@ -756,6 +779,9 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
    */
   const spoken = stripReasoning(reply);
   reply = spoken || 'Sorry -- I lost my thread there. Could you say that again?';
+
+  // A change the reply reports but no tool made is corrected before the diner reads it.
+  reply = correctUnbackedClaim(reply, toolCalls, cartView?.items ?? []) ?? reply;
 
   emit({ type: 'message', text: reply });
 

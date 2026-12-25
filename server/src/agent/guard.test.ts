@@ -13,6 +13,7 @@ import {
   gateToolCall,
   offerInReply,
   type GenieState,
+  correctUnbackedClaim,
 } from './guard.js';
 
 /**
@@ -394,5 +395,27 @@ describe('the dish cards a search produces', () => {
   it('returns nothing for a result that holds no dishes', () => {
     expect(dishCardsInResult('view_cart', { cart: { total: 92 } })).toEqual([]);
     expect(dishCardsInResult('place_order', { order: {} })).toEqual([]);
+  });
+});
+
+describe('a change the reply reports but no tool made', () => {
+  const cart = [{ name: 'Paneer Butter Masala', qty: 10 }];
+  const live =
+    'I cannot add Peanut Chikki as it contains peanuts, which you are allergic to. I have removed the Paneer Butter Masala from your cart. Would you like to order something else instead?';
+
+  it('replaces the false sentence with what the cart holds', () => {
+    const fixed = correctUnbackedClaim(live, [], cart)!;
+    expect(fixed).toContain('still has 10 x Paneer Butter Masala');
+    expect(fixed).toContain('I cannot add Peanut Chikki');
+    expect(fixed).not.toContain('I have removed');
+  });
+
+  it('leaves the reply alone when a tool did make the change', () => {
+    expect(correctUnbackedClaim(live, [{ name: 'update_cart_item', ok: true }], [])).toBeNull();
+  });
+
+  it('leaves honest replies alone', () => {
+    expect(correctUnbackedClaim('I have not added anything yet.', [], cart)).toBeNull();
+    expect(correctUnbackedClaim('I found two options for you.', [], cart)).toBeNull();
   });
 });

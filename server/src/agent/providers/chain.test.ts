@@ -109,3 +109,29 @@ describe('what to try after the primary model', () => {
     expect(new Set(models).size).toBe(models.length);
   });
 });
+
+describe('how long each model is waited for', () => {
+  const gemini = {
+    LLM_PROVIDER: 'gemini',
+    GEMINI_API_KEY: 'test-gemini',
+    GEMINI_MODEL: 'gemini-3.1-flash-lite',
+    GEMINI_FALLBACK_MODEL: 'gemini-3.5-flash-lite',
+  };
+
+  async function retries(overrides: Record<string, string>) {
+    vi.resetModules();
+    process.env = { ...ENV, ...overrides };
+    const { buildProvider, buildFallbackChain } = await import('./index.js');
+    return [buildProvider(), ...buildFallbackChain()].map(
+      (p) => (p as { patience?: { unavailableRetries: number } }).patience?.unavailableRetries,
+    );
+  }
+
+  it('gives up quickly on every Gemini model when another vendor is behind it', async () => {
+    expect(await retries({ ...gemini, GROQ_API_KEY: 'test-groq' })).toEqual([1, 1, undefined]);
+  });
+
+  it('stays patient with the last resort', async () => {
+    expect(await retries({ ...gemini, GROQ_API_KEY: '' })).toEqual([1, 6]);
+  });
+});

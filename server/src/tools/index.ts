@@ -137,6 +137,9 @@ const searchOutput = z.object({
   notes: z.array(z.string()),
 });
 
+/** Lowest spice level still honestly called spicy. */
+const MIN_SPICY_LEVEL = 3;
+
 const searchTool: ToolDefinition<typeof searchInput> = {
   name: 'search_restaurants',
   title: 'Search restaurants and dishes',
@@ -215,6 +218,25 @@ const searchTool: ToolDefinition<typeof searchInput> = {
      * tell the diner what it compromised on.
      */
     const relaxed: string[] = [];
+
+    /*
+     * Spice is a scale, so it steps down before it comes off. Dropping it outright answered
+     * "something spicy" with gulab jamun, and the agent then reported that nothing spicy
+     * existed while level 3 dishes sat within budget. Level 3 is the floor for "spicy".
+     */
+    if (results.length === 0 && args.spice_min !== undefined) {
+      for (let level = args.spice_min - 1; level >= MIN_SPICY_LEVEL; level--) {
+        const candidate = await searchRestaurants(searchCtx, { ...baseFilters, spiceMin: level });
+        if (candidate.length === 0) continue;
+        results = candidate;
+        relaxed.push('spice level');
+        notes.push(
+          `Nothing at spice level ${args.spice_min} fits, so these are spice level ${level} and above (out of 5); every other constraint was kept. These ARE spicy dishes: do not say nothing spicy is available. Do not search again. Add the best of these, preview it, and say it is a notch milder than asked.`,
+        );
+        break;
+      }
+    }
+
     if (results.length === 0) {
       const softenings: { label: string; filters: Partial<typeof baseFilters> }[] = [
         { label: 'spice level', filters: { spiceMin: undefined, spiceMax: undefined } },

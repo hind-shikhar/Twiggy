@@ -128,3 +128,12 @@ describe('ask or act', () => {
     }
   });
 });
+
+describe('asking about an order already placed', () => {
+  const state = { hasReferent: false, clarifyCount: 0, pendingConfirmationId: null };
+  it('acts instead of asking what to search for', () => {
+    for (const text of ['cancel my order', 'Track my order', 'where is my order?']) {
+      expect(analyzeMessage(text, state).decision).toBe('act');
+    }
+  });
+});

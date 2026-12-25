@@ -111,6 +111,8 @@ export default function App() {
       abortRef.current = controller;
 
       const handle = (event: GenieEvent) => {
+        // A turn abandoned by "New" must not write into the conversation that replaced it.
+        if (controller.signal.aborted) return;
         switch (event.type) {
           case 'turn_start':
             patchLast((t) => ({ ...t, decision: event.decision, rationale: event.rationale }));
@@ -176,6 +178,7 @@ export default function App() {
       try {
         await streamChat(text, handle, controller.signal);
       } catch (err) {
+        if (controller.signal.aborted) return;
         patchLast((t) => ({
           ...t,
           streaming: false,
@@ -183,9 +186,12 @@ export default function App() {
           text: err instanceof Error ? err.message : 'Genie could not answer.',
         }));
       } finally {
-        patchLast((t) => ({ ...t, streaming: false }));
-        setBusy(false);
-        abortRef.current = null;
+        // An abandoned turn leaves busy alone: it may already belong to a newer one.
+        if (!controller.signal.aborted) {
+          patchLast((t) => ({ ...t, streaming: false }));
+          setBusy(false);
+          abortRef.current = null;
+        }
         // Keep the cart bar honest even if the turn ended without a cart event.
         getCart().then(({ cart: c }) => setCart(c)).catch(() => {});
       }
@@ -216,6 +222,10 @@ export default function App() {
   }, []);
 
   const newChat = useCallback(async () => {
+    // Stop any reply still in flight, or the composer stays locked until it finishes.
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setBusy(false);
     await resetSession();
     setTurns([]);
   }, []);

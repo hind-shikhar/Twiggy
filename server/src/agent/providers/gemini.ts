@@ -85,6 +85,31 @@ const REQUEST_TIMEOUT_MS = 75_000;
 /** A socket that said nothing is worth two re-rolls before the turn is written off. */
 const TRANSPORT_RETRIES = 2;
 
+/** How long one model is worth waiting for. */
+export interface Patience {
+  unavailableRetries: number;
+  transportRetries: number;
+  timeoutMs: number;
+  /** Longest single wait between retries; a longer stated delay goes to the next model. */
+  maxWaitMs: number;
+}
+
+/** Nothing else to try: waiting is better than failing. */
+export const PATIENT: Patience = {
+  unavailableRetries: MAX_UNAVAILABLE_RETRIES,
+  transportRetries: TRANSPORT_RETRIES,
+  timeoutMs: REQUEST_TIMEOUT_MS,
+  maxWaitMs: WAIT_IS_A_BUDGET_SECONDS * 1000 + 1000,
+};
+
+/** Another model is waiting: a diner should not sit through backoff while it does. */
+export const IMPATIENT: Patience = {
+  unavailableRetries: 1,
+  transportRetries: 0,
+  timeoutMs: 20_000,
+  maxWaitMs: 5_000,
+};
+
 /**
  * A 429 from Gemini is two different things wearing one status code, exactly as on Groq:
  *
@@ -130,6 +155,7 @@ export class GeminiProvider implements LlmProvider {
     /** Rupees per million tokens. Omitted for a model with no published price, which the eval
      *  then reports as unknown rather than as zero. */
     pricing?: { inputPerMillion: number; outputPerMillion: number },
+    readonly patience: Patience = PATIENT,
   ) {
     this.pricing = pricing ?? { inputPerMillion: 0, outputPerMillion: 0 };
   }
@@ -227,20 +253,20 @@ export class GeminiProvider implements LlmProvider {
         headers: { 'content-type': 'application/json', 'x-goog-api-key': this.apiKey },
         body: JSON.stringify(body),
         signal: signal
-          ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
-          : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          ? AbortSignal.any([signal, AbortSignal.timeout(this.patience.timeoutMs)])
+          : AbortSignal.timeout(this.patience.timeoutMs),
       });
     } catch (err) {
       // The caller gave up: that is not ours to retry.
       if (signal?.aborted) throw new LlmError('Request aborted.', 0, false);
-      if (attempt < TRANSPORT_RETRIES) {
+      if (attempt < this.patience.transportRetries) {
         console.warn(
           `[gemini] ${this.model} transport failure (${err instanceof Error ? err.name : 'unknown'}); retrying (attempt ${attempt + 1})`,
         );
         return this.chat(req, signal, attempt + 1);
       }
       throw new LlmError(
-        `gemini transport failure after ${TRANSPORT_RETRIES + 1} attempts: ${err instanceof Error ? err.message : String(err)}`,
+        `gemini transport failure after ${attempt + 1} attempts: ${err instanceof Error ? err.message : String(err)}`,
         0,
         true,
       );
@@ -271,7 +297,7 @@ export class GeminiProvider implements LlmProvider {
         );
       }
 
-      if ((res.status === 503 || res.status === 429) && attempt < MAX_UNAVAILABLE_RETRIES) {
+      if ((res.status === 503 || res.status === 429) && attempt < this.patience.unavailableRetries) {
         /*
          * When the provider says how long to wait, believe it rather than guessing: a throttle
          * that states 28s is not cleared by backing off 4s and burning an attempt. Only for a
@@ -282,6 +308,9 @@ export class GeminiProvider implements LlmProvider {
           stated !== null && stated <= WAIT_IS_A_BUDGET_SECONDS
             ? stated * 1000 + Math.random() * 1000
             : Math.min(2 ** attempt * 4000 + Math.random() * 1000, 20_000);
+        if (ms > this.patience.maxWaitMs) {
+          throw new LlmError(`gemini asked for a ${Math.round(ms / 1000)}s wait on ${this.model}.`, res.status, true);
+        }
         console.warn(
           `[gemini] ${this.model} ${res.status === 429 ? 'throttled' : 'unavailable'} (${res.status}); retrying in ${Math.round(ms / 1000)}s (attempt ${attempt + 1})`,
         );
