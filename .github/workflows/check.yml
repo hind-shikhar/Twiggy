@@ -1,0 +1,55 @@
+# Builds and tests every push, and can exercise the deployed app, /mcp included.
+# The live job creates test diners and test orders on the deployed database.
+name: check
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci && npm run db:postgres && npm run db:generate && npm run build && npm test
+        working-directory: server
+      - run: npm ci && npm run build && npm test
+        working-directory: web
+  live:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      TWIGGY_URL: https://twiggy-5rsg.onrender.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Wait for the deployed web build to match this commit
+        working-directory: web
+        run: |
+          npm ci && npm run build
+          want=$(grep -o 'assets/index-[^"]*\.js' dist/index.html)
+          for i in $(seq 1 40); do
+            got=$(curl -fsS --max-time 60 "$TWIGGY_URL/" | grep -o 'assets/index-[^"]*\.js' || true)
+            [ "$got" = "$want" ] && exit 0
+            echo "waiting: live=$got want=$want"; sleep 20
+          done
+          echo "::warning::Live web build differs from this commit; testing what is deployed."
+      - run: npm ci && npm run db:postgres && npm run db:generate
+        working-directory: server
+      - run: npm run mcp:smoke
+        working-directory: server
+      - run: npm run adversarial:smoke
+        if: always()
+        working-directory: server
+      - run: npm run commerce:smoke
+        if: always()
+        working-directory: server
+      - run: npm run lifecycle:smoke
+        if: always()
+        working-directory: server
