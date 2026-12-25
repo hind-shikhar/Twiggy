@@ -57,7 +57,10 @@ export function buildGenieRouter(): Router {
 
       // If the user navigates away mid-turn, stop paying for tokens.
       const controller = new AbortController();
-      req.on('close', () => controller.abort());
+      // The response, not the request: the request closes as soon as its body has been read.
+      res.on('close', () => {
+        if (!res.writableEnded) controller.abort();
+      });
 
       try {
         const result = await runGenieTurn({

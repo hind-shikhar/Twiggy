@@ -152,9 +152,21 @@ export default function App() {
               return { ...t, dishes: [...(t.dishes ?? []), ...fresh] };
             });
             break;
-          case 'cart':
+          case 'cart': {
             setCart(event.cart);
+            // An order card for a cart that has since changed loses its button.
+            const contents = (c: { items: { dish_id: string; qty: number }[] }) =>
+              c.items.map((i) => `${i.dish_id}x${i.qty}`).sort().join();
+            const now = contents(event.cart);
+            setTurns((list) => {
+              const stale = list.flatMap((t) =>
+                t.preview && contents(t.preview.cart) !== now ? [t.preview.confirmation_id] : [],
+              );
+              if (stale.length) setSpentPreviews((spent) => [...spent, ...stale]);
+              return list;
+            });
             break;
+          }
           case 'preview':
             patchLast((t) => ({ ...t, preview: event.preview }));
             break;

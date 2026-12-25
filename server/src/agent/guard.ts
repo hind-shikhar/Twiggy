@@ -38,6 +38,8 @@ export interface GenieState {
   pendingTotalShown: boolean;
   /** add_to_cart or update_cart_item succeeded in this turn, so a preview is owed. */
   cartTouchedThisTurn: boolean;
+  /** An add was refused because the cart holds another restaurant; the diner has to choose. */
+  cartChoicePending: boolean;
   /**
    * A money ceiling the diner stated in words ("under 350"), remembered for the session.
    *
@@ -71,6 +73,7 @@ export function emptyState(): GenieState {
     lastRestaurantId: null,
     previewsThisTurn: 0,
     cartTouchedThisTurn: false,
+    cartChoicePending: false,
     pendingTotalShown: false,
     statedBudget: null,
     statedQty: null,
@@ -311,6 +314,16 @@ export function gateToolCall(
 
   if (name === 'high_value_ack') return ALLOW;
 
+  // Previewing the old cart here would put a "place it" button under the question about swapping.
+  if (name === 'preview_order' && state.cartChoicePending) {
+    return {
+      allow: false,
+      code: 'CART_CHOICE_PENDING',
+      message:
+        'Blocked by Genie policy: ask the diner whether to replace the cart before previewing anything.',
+    };
+  }
+
   // Never let the model claim acknowledgement on a turn where the diner has not spoken agreement.
   if (args.high_value_ack === true && !state.confirmedThisTurn) {
     return {
@@ -389,6 +402,7 @@ export function applyToolOutcome(
   result: unknown,
 ): void {
   if (!ok) return;
+  if (name === 'add_to_cart' || name === 'clear_cart') state.cartChoicePending = false;
   const r = (result ?? {}) as Record<string, unknown>;
 
   if (name === 'preview_order') {

@@ -269,6 +269,7 @@ function summarise(name: string, ok: boolean, result: unknown, errorMessage?: st
  * tight free tier, where a shorter leash is the lesser evil.
  */
 const MAX_STEPS = env.agentMaxSteps;
+const MODEL_DOWN = 'I could not reach the model just now. Please send that again.';
 /** Keep the last N conversation messages; older turns fall off the front. */
 const HISTORY_LIMIT = 12;
 
@@ -321,6 +322,7 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
   // ---- per-turn state reset ----
   state.previewsThisTurn = 0;
   state.cartTouchedThisTurn = false;
+  state.cartChoicePending = false;
   /** Refusals already issued this turn, as "tool:CODE"; a repeat ends the turn. */
   const blockedThisTurn = new Set<string>();
   /** Dishes this turn's searches put in front of the model, so an offer can be recognised later. */
@@ -437,6 +439,8 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
   let active = provider;
 
   for (let step = 0; step < MAX_STEPS; step++) {
+    // The diner left this conversation: stop before spending or changing anything more.
+    opts.signal?.throwIfAborted();
     steps = step + 1;
 
     const request = {
@@ -465,9 +469,10 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
         step -= 1;
         continue;
       }
-      const message = err instanceof Error ? err.message : 'The model call failed.';
-      emit({ type: 'error', message });
-      throw err;
+      // The provider's own error text is for the log, not for the diner.
+      console.error('[genie] model call failed', err instanceof Error ? err.message : err);
+      emit({ type: 'error', message: MODEL_DOWN });
+      throw err instanceof LlmError ? new LlmError(MODEL_DOWN, err.status, err.retryable) : err;
     }
 
     inputTokens += response.usage.inputTokens;
@@ -535,7 +540,9 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
       toolCalls: response.toolCalls,
     });
 
+    let refusedTwice = false;
     for (const call of response.toolCalls) {
+      opts.signal?.throwIfAborted();
       // 1. Policy gate, before anything touches the database.
       const gate = gateToolCall(call.name, call.args, state, analysis);
       if (!gate.allow) {
@@ -547,6 +554,8 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
          * bulk-order trap that produced nineteen tool calls against an average of four: four
          * blocked add_to_cart, four blocked preview_order, round and round. The gate's verdict
          * does not change within a turn, so the second identical refusal ends the turn.
+         * Every call still gets its answer first: a history with an unanswered call is rejected
+         * by the provider on the next request.
          */
         const refusal = `${call.name}:${gate.code}`;
         if (blockedThisTurn.has(refusal)) {
@@ -554,7 +563,7 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
             type: 'status',
             text: 'Genie policy: the same call was refused twice; ending the turn.',
           });
-          break;
+          refusedTwice = true;
         }
         blockedThisTurn.add(refusal);
 
@@ -615,6 +624,12 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
       }
 
       applyToolOutcome(state, call.name, outcome.ok, outcome.result);
+      if (outcome.error?.code === 'CART_MIXED_RESTAURANT') {
+        // The next "yes" answers the swap question, not an order previewed earlier.
+        state.cartChoicePending = true;
+        state.pendingConfirmationId = null;
+        state.previewShownInEarlierTurn = false;
+      }
       if (outcome.ok) {
         shownThisTurn.push(...dishesInResult(call.name, outcome.result));
         /*
@@ -665,6 +680,7 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
         ),
       });
     }
+    if (refusedTwice) break;
   }
 
   /*
