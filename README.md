@@ -149,7 +149,7 @@ npm run lifecycle:smoke
 ```
 
 Watches one order through `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` in about
-40 seconds (`ORDER_SPEED=60`), then checks both halves of the cancellation rule: allowed while the
+40 seconds locally (`ORDER_SPEED=60`; the deployed demo uses 10, so a few minutes), then checks both halves of the cancellation rule: allowed while the
 kitchen has it, refused once the rider does.
 
 ---

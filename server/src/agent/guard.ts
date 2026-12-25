@@ -472,3 +472,21 @@ export function correctUnbackedClaim(
     : 'Nothing has been changed, and your cart is empty.';
   return [truth, ...kept].join(' ');
 }
+
+/**
+ * Making room for a new dish must not be silent: names whatever left the cart, unless the reply
+ * already does.
+ */
+export function noteRemovedDishes(
+  reply: string,
+  calls: { name: string; ok: boolean }[],
+  before: { dish_id: string; name: string }[],
+  after: { dish_id: string }[],
+): string {
+  if (!calls.some((c) => c.name === 'add_to_cart' && c.ok)) return reply;
+  const gone = before.filter(
+    (b) => !after.some((a) => a.dish_id === b.dish_id) && !reply.includes(b.name),
+  );
+  if (gone.length === 0) return reply;
+  return `${reply}\n\nI removed ${gone.map((d) => d.name).join(', ')} from your cart.`;
+}

@@ -18,6 +18,7 @@ import {
   dishCardsInResult,
   dishesInResult,
   emptyState,
+  noteRemovedDishes,
   gateToolCall,
   offerInReply,
   type DishCard,
@@ -435,6 +436,7 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
   let steps = 0;
   /** Lines in the cart as of the last tool that reported it. An empty cart is owed no preview. */
   let cartLines = cartView?.items?.length ?? 0;
+  let cartAfter: { dish_id: string }[] = cartView?.items ?? [];
   let malformedStreak = 0;
   let active = provider;
 
@@ -660,7 +662,10 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
       const r = (outcome.result ?? {}) as Record<string, unknown>;
       if (outcome.ok) {
         const items = (r.cart as { items?: unknown[] } | undefined)?.items;
-        if (items) cartLines = items.length;
+        if (items) {
+          cartLines = items.length;
+          cartAfter = items as { dish_id: string }[];
+        }
         if (r.cart) emit({ type: 'cart', cart: r.cart });
         if (call.name === 'preview_order') {
           lastPreview = outcome.result as PreviewShape;
@@ -798,6 +803,7 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
 
   // A change the reply reports but no tool made is corrected before the diner reads it.
   reply = correctUnbackedClaim(reply, toolCalls, cartView?.items ?? []) ?? reply;
+  reply = noteRemovedDishes(reply, toolCalls, cartView?.items ?? [], cartAfter);
 
   emit({ type: 'message', text: reply });
 

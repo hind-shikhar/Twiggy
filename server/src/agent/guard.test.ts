@@ -14,6 +14,7 @@ import {
   offerInReply,
   type GenieState,
   correctUnbackedClaim,
+  noteRemovedDishes,
 } from './guard.js';
 
 /**
@@ -417,5 +418,23 @@ describe('a change the reply reports but no tool made', () => {
   it('leaves honest replies alone', () => {
     expect(correctUnbackedClaim('I have not added anything yet.', [], cart)).toBeNull();
     expect(correctUnbackedClaim('I found two options for you.', [], cart)).toBeNull();
+  });
+});
+
+describe('noteRemovedDishes', () => {
+  const before = [{ dish_id: 'D1', name: 'Rasmalai (Large)' }];
+  const added = [{ name: 'add_to_cart', ok: true }];
+
+  it('names a dish dropped to make room', () => {
+    expect(noteRemovedDishes('Added Pani Puri.', added, before, [{ dish_id: 'D2' }])).toContain(
+      'I removed Rasmalai (Large) from your cart.',
+    );
+  });
+
+  it('says nothing when the dish stayed, was already named, or nothing was added', () => {
+    expect(noteRemovedDishes('Added.', added, before, [{ dish_id: 'D1' }])).toBe('Added.');
+    const named = 'Swapped out Rasmalai (Large).';
+    expect(noteRemovedDishes(named, added, before, [])).toBe(named);
+    expect(noteRemovedDishes('Done.', [], before, [])).toBe('Done.');
   });
 });

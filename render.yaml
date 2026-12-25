@@ -49,8 +49,9 @@ services:
         value: 2000
       - key: CONFIRMATION_TTL_SECONDS
         value: 300
+      # 10 => a 30-minute delivery takes 3 minutes, long enough to try cancelling it.
       - key: ORDER_SPEED
-        value: 60
+        value: 10
       - key: TRAVEL_SPEED_KMPH
         value: 20
       - key: LLM_PROVIDER

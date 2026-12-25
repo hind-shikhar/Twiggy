@@ -67,7 +67,8 @@ async function main() {
 
   const orderId = placed.order.order_id;
   const seen = new Set<string>(['PLACED']);
-  const deadlineMs = Date.now() + 120_000;
+  // Long enough for a 60-minute delivery at the deployed ORDER_SPEED=10.
+  const deadlineMs = Date.now() + 420_000;
   let last: OrderView = placed.order;
 
   console.log('\n  Watching the simulator:\n');

@@ -80,7 +80,8 @@ export function PreviewCard({
       {!spent && (
         <div className="actions">
           <button className="btn-primary" onClick={onConfirm} disabled={pending}>
-            {pending ? 'Placing...' : `Yes, place it - Rs ${cart.total}`}
+            {/* Greyed while Genie is still replying. Once pressed, the buttons are removed. */}
+            Yes, place it - Rs {cart.total}
           </button>
           <button className="btn-ghost" onClick={onChange} disabled={pending}>
             Change
