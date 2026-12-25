@@ -137,3 +137,15 @@ describe('asking about an order already placed', () => {
     }
   });
 });
+
+describe('analyzeMessage: the cart as the subject', () => {
+  const state = { hasReferent: true, clarifyCount: 0, pendingConfirmationId: null };
+
+  it('acts on "order what is in my cart"', () => {
+    expect(analyzeMessage('order what is in my cart', state).decision).toBe('act');
+  });
+
+  it('still asks when there is no cart', () => {
+    expect(analyzeMessage('order what is in my cart', { ...state, hasReferent: false }).decision).toBe('ask');
+  });
+});

@@ -275,6 +275,11 @@ export function analyzeMessage(text: string, state: TurnState): MessageAnalysis 
     return act('About an existing order: use track_order or cancel_order; the latest order is meant unless they name one.');
   }
 
+  // "order what is in my cart" names no food because the cart already does.
+  if (state.hasReferent && /\bcart\b/i.test(message)) {
+    return act('About the current cart: act on it, and preview_order if they want to order it.');
+  }
+
   // One question per task, no more. A second question is worse than a reasonable guess.
   if (state.clarifyCount >= 1) {
     return act('A clarifying question was already asked in this task; act on the best reading.');
