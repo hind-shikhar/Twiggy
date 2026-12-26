@@ -8,6 +8,7 @@
 
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import { prisma, parseJson } from '../db.js';
+import { allClosedNotice } from '../domain/geo.js';
 import { env } from '../env.js';
 import { callTool, contextFor, TOOLS, type ToolContext } from '../tools/index.js';
 import { loadProfile } from '../auth/users.js';
@@ -271,6 +272,8 @@ function summarise(name: string, ok: boolean, result: unknown, errorMessage?: st
  */
 const MAX_STEPS = env.agentMaxSteps;
 const MODEL_DOWN = 'I could not reach the model just now. Please send that again.';
+/** Calls that only make sense if something can be ordered. */
+const ORDERING_TOOLS = new Set(['search_restaurants', 'search_dishes', 'add_to_cart', 'preview_order', 'place_order']);
 /** Keep the last N conversation messages; older turns fall off the front. */
 const HISTORY_LIMIT = 12;
 
@@ -806,6 +809,20 @@ export async function runGenieTurn(opts: RunTurnOptions): Promise<GenieTurnResul
   // A change the reply reports but no tool made is corrected before the diner reads it.
   reply = correctUnbackedClaim(reply, toolCalls, cartView?.items ?? []) ?? reply;
   reply = noteRemovedDishes(reply, toolCalls, cartView?.items ?? [], cartAfter);
+
+  // Outside serving hours the model blames the budget or the dish; say what is really wrong.
+  const orderingCall = toolCalls.find((t) => ORDERING_TOOLS.has(t.name));
+  if (orderingCall) {
+    const city = typeof orderingCall.args.city === 'string' ? orderingCall.args.city : profile.city;
+    if (city) {
+      const inCity = await prisma.restaurant.findMany({
+        where: { city },
+        select: { openHours: true, isOpen: true },
+      });
+      // An unknown or misspelt city has no rows, which says nothing about opening hours.
+      if (inCity.length > 0) reply = allClosedNotice(city, inCity, opts.now) ?? reply;
+    }
+  }
 
   emit({ type: 'message', text: reply });
 

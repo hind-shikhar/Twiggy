@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  allClosedNotice,
   CITY_CENTROIDS,
   deliveryEta,
   haversineKm,
@@ -81,5 +82,21 @@ describe('istMinutesOfDay', () => {
   it('converts a UTC instant to IST minutes', () => {
     expect(istMinutesOfDay(istAt(0, 0))).toBe(0);
     expect(istMinutesOfDay(istAt(13, 30))).toBe(13 * 60 + 30);
+  });
+});
+
+describe('allClosedNotice', () => {
+  const day = { openHours: '10:00-23:00', isOpen: true };
+  const night = { openHours: '18:00-02:00', isOpen: true };
+
+  it('says when the city opens if nothing is serving', () => {
+    expect(allClosedNotice('Bengaluru', [day], istAt(8))).toContain('open at 10:00 IST');
+    expect(allClosedNotice('Bengaluru', [day], istAt(23, 30))).toContain('open at 10:00 IST');
+    expect(allClosedNotice('Mumbai', [day, night], istAt(9))).toContain('open at 10:00 IST');
+  });
+
+  it('stays quiet while anything is serving', () => {
+    expect(allClosedNotice('Bengaluru', [day], istAt(12))).toBeNull();
+    expect(allClosedNotice('Mumbai', [day, night], istAt(1))).toBeNull();
   });
 });

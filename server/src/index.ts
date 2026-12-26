@@ -10,6 +10,7 @@ import { buildGenieRouter } from './agent/routes.js';
 import { errorHandler } from './http/middleware.js';
 import { mountMcp } from './mcp/http.js';
 import { startOrderSimulator } from './domain/orders.js';
+import { startKeepAwake } from './keepAwake.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -73,6 +74,7 @@ if (invokedDirectly || process.env.TWIGGY_START === '1') {
   });
 
   startOrderSimulator();
+  startKeepAwake(process.env.RENDER_EXTERNAL_URL);
 
   const shutdown = async (signal: string) => {
     console.log(`\n${signal} received, shutting down.`);

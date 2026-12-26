@@ -3,10 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import type { LlmRequest, LlmResponse } from './providers/types.js';
 
 const requests: LlmRequest['messages'][] = [];
+let restaurants: { openHours: string; isOpen: boolean }[] = [];
 let script: Partial<LlmResponse>[] = [];
 
 vi.mock('../db.js', () => ({
   prisma: {
+    restaurant: { findMany: async () => restaurants },
     chatSession: {
       findFirst: async () => null,
       create: async () => ({ id: 's1', messages: '[]', state: '{}' }),
@@ -75,5 +77,18 @@ describe('runGenieTurn', () => {
     const out = await runGenieTurn({ userId: 'u1', message: 'order a pani puri' });
     expect(out.events.some((e) => e.type === 'preview')).toBe(false);
     expect(out.toolCalls.at(-1)).toMatchObject({ name: 'preview_order', code: 'CART_CHOICE_PENDING' });
+  });
+
+  it('says restaurants are closed instead of blaming the budget', async () => {
+    restaurants = [{ openHours: '10:00-23:00', isOpen: true }];
+    script = [
+      { text: '', toolCalls: [call('a', 'search_dishes')] },
+      { text: 'Nothing under your budget. Raise it?' },
+    ];
+    // 08:00 IST
+    const out = await runGenieTurn({ userId: 'u1', message: 'veg breakfast under 300', now: new Date('2026-12-26T02:30:00Z') });
+    expect(out.reply).toContain('closed right now');
+    expect(out.reply).toContain('10:00 IST');
+    restaurants = [];
   });
 });

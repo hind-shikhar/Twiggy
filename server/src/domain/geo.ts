@@ -98,3 +98,27 @@ export function closedReason(
     ? `${name} is outside its serving hours right now (${openHours} IST).`
     : `${name} is closed today and is not accepting orders.`;
 }
+
+/**
+ * What to tell the diner when nothing in their city is serving, or null when something is.
+ * Without it an empty search reads as a budget or taste problem, which it is not.
+ */
+export function allClosedNotice(
+  city: string,
+  restaurants: { openHours: string; isOpen: boolean }[],
+  now: Date = new Date(),
+): string | null {
+  if (restaurants.some((r) => isOpenNow(r.openHours, r.isOpen, now))) return null;
+  const nowMin = istMinutesOfDay(now);
+  // Minutes until each shutter goes up, wrapping into tomorrow.
+  const next = restaurants
+    .filter((r) => r.isOpen)
+    .map((r) => r.openHours.split('-')[0]!.trim())
+    .flatMap((opens) => {
+      const from = parseClock(opens);
+      return from === null ? [] : [{ opens, wait: (from - nowMin + 1440) % 1440 }];
+    })
+    .sort((a, b) => a.wait - b.wait)[0];
+  if (!next) return null;
+  return `All restaurants in ${city} are closed right now. The first ones open at ${next.opens} IST, so please order after that.`;
+}
