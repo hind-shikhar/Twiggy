@@ -416,7 +416,7 @@ Full table, per-intent detail and failure analysis:
 **distribution** — if a run exhausts one model's daily request budget and fails over, the summary
 says so rather than naming only the first.
 
-Latest run, `gemini-3.1-flash-lite`, 2026-12-22 — **the complete set**:
+Latest run, `gemini-3.1-flash-lite` — **the complete set**:
 
 | | |
 |---|---|
