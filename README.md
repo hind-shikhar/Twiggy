@@ -140,9 +140,9 @@ npm run mcp:smoke
 ```
 
 Connects with the official MCP **client** SDK — the same code path Claude Desktop takes — and runs
-35 assertions: the full tool surface, an allergen trap, a diet trap, a closed restaurant, a budget
+40 assertions: the full tool surface, an allergen trap, a diet trap, a closed restaurant, a budget
 trap, four distinct ways of forging a confirmation id, cross-user isolation, and an injected
-restaurant description. All 35 pass on a seeded database.
+restaurant description. All 40 pass on a seeded database.
 
 ```bash
 npm run lifecycle:smoke
@@ -156,7 +156,7 @@ kitchen has it, refused once the rider does.
 
 ## The tools
 
-The eight the brief requires, plus five that natural-language ordering genuinely needs.
+The eight the brief requires, plus six that natural-language ordering genuinely needs.
 
 | Tool | Does | Refuses when |
 |---|---|---|
@@ -177,8 +177,8 @@ The eight the brief requires, plus five that natural-language ordering genuinely
 
 ### The production build, run before trusting it
 
-Docker is not installed here, so the image itself is unbuilt — but the Dockerfile's steps are npm
-commands, and those were run directly with the Postgres provider selected, then the compiled output
+Render builds the image from the Dockerfile. Before the first deploy, with no Docker locally, the
+Dockerfile's npm steps were run directly with the Postgres provider selected, then the compiled output
 booted with `node dist/index.js` under `NODE_ENV=production`. That found two things a passing
 `tsc` cannot:
 
@@ -311,7 +311,8 @@ agreement.
 
 Also working: streaming replies with a readable tool trace (G1), preference memory derived from
 past orders (G2), live order tracking pushed into the chat over SSE (G3), voice in and out,
-Hinglish — "do plates bhejo, theek hai" parses, and replies mirror the language — and suggestions
+Hinglish — "do plates bhejo, theek hai" parses, cart edits such as "ek aur same wala add karo" work,
+and replies mirror the language — and suggestions
 that follow the time of day.
 
 ### Group orders
@@ -516,10 +517,11 @@ server/
     http/                   REST API, incl. POST /api/eval/token
     agent/                  loop, clarify, guard, prompt, providers/{groq,anthropic,gemini}
     evals/run.ts            the eval harness
-  scripts/mcp-smoke.ts      35 assertions through the real MCP client SDK
+  scripts/mcp-smoke.ts      40 assertions through the real MCP client SDK
 web/                        Genie: React + Vite, mobile-first 390px
 ARCHITECTURE.md             design decisions and the reasoning behind them
 MASTERPLAN.md               the plan this was built against
+.github/workflows/          checks on every push, keep-awake ping, on-demand eval run
 ```
 
 ## Tests
@@ -548,6 +550,11 @@ npm run adversarial:smoke  # 15  the traps a hostile client would try
 
 The injection suite asserts against the real dataset file and names the row it broke, and the
 confirmation suite covers all six validation axes independently.
+
+Every push to `main` also runs the unit tests in GitHub Actions, then the MCP, adversarial,
+commerce and lifecycle suites against the live deployment
+([`check.yml`](./.github/workflows/check.yml)). All of those passed on 2026-12-26. The table below
+is the earlier manual run, which also covered the group-order suite and MCP Inspector.
 
 Every suite takes `TWIGGY_URL`, so the same assertions can be run against a deployment rather than
 only against localhost. All five were run against <https://twiggy-5rsg.onrender.com> on
