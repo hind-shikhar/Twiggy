@@ -12,8 +12,8 @@ Three pieces, one codebase:
 
 **Live:** <https://twiggy-5rsg.onrender.com> — the Genie app, the commerce API and the MCP
 endpoint at `https://twiggy-5rsg.onrender.com/mcp`. Get a bearer token with the `/api/eval/token`
-call below; no signup needed. On Render's free plan the service sleeps after fifteen minutes idle,
-so the first request may take about a minute.
+call below; no signup needed. The server pings itself to stay awake on Render's free plan; if
+it has been restarted, the first request may still take about a minute.
 
 **The one thing to know:** every safety rule is a database constraint or a signed token, never a
 sentence in a prompt. A prompt rule binds one cooperative model; our `/mcp` endpoint is open to
@@ -377,7 +377,7 @@ fix and an error measured nothing. The budget was never really the constraint. R
 work was.
 
 Groq's free tier allows **8,000 tokens a minute and 100 requests a day, per model**. A four-step
-agent turn re-sends the system prompt and all ten tool schemas each step, so the fixed cost per
+agent turn re-sends the system prompt and every tool schema each step, so the fixed cost per
 request is what decides whether an eval run is possible at all. `npm run tokens` prints it:
 
 ```
@@ -394,7 +394,7 @@ of the tier:
   `server/src/tools/index.ts`.
 - **A smaller tool surface for the agent than for MCP.** `get_profile`, `clear_cart` and
   `list_orders` are marked `exposeToAgent: false` — the profile is already in Genie's prompt and
-  the other two are reachable another way. MCP clients still get all thirteen.
+  the other two are reachable another way. MCP clients still get all fourteen.
 - **`search_dishes` no longer inherits every restaurant filter**, which halved its schema.
 - **`reasoning_effort: 'low'`** on gpt-oss models, which spend most of their output budget
   reasoning otherwise.
@@ -428,14 +428,11 @@ Latest run, `gemini-3.1-flash-lite`, 2026-12-22 — **the complete set**:
 | Latency p50 / p95 | 19.0 s / 163.8 s |
 | Cost | Rs 0.4908 per task, Rs 19.63 for the run |
 
-One caveat, stated rather than buried: this run predates the offer-referent change described in
-[ARCHITECTURE.md](./ARCHITECTURE.md#ask-or-act), so the numbers were measured on the code as it
-stood before it. That change only supplies a referent where there was none, which can turn an
-edit-only message like "make it two" from a question into an action and cannot affect a first turn;
-the 40 sample intents are single-request, so none of them exercises it. It has not been re-measured
-end to end, because the day's free-tier budget on both providers was spent proving the change
-itself. Treat the table as accurate for the commit it names and the behaviour as tested by unit
-tests, not by a fresh run.
+**These figures are from 2026-12-22 and have not been re-measured since.** The agent has changed
+after that run (cart edits, including Hinglish ones, closed-restaurant replies, order
+confirmation), so read them as a record of that build, not of the current one. The current build
+is covered by the unit tests and the live smoke suites in CI. To re-measure, run `npm run eval`,
+or start the **eval** workflow from the repo's Actions tab (needs a `GEMINI_API_KEY` secret).
 
 Every check in the set passed, and the counts below are the dataset's own totals, so this is the
 whole grid rather than a sample of it:
@@ -514,7 +511,7 @@ server/
   prisma/schema.template.prisma   source of truth for the schema
   src/
     domain/                 safety, sanitize, confirmation, geo, search, cart, orders  <- the rules
-    tools/index.ts          the 13 tools, one implementation for MCP + Genie + REST
+    tools/index.ts          the 14 tools, one implementation for MCP + Genie + REST
     mcp/                    Streamable HTTP transport, bearer auth
     http/                   REST API, incl. POST /api/eval/token
     agent/                  loop, clarify, guard, prompt, providers/{groq,anthropic,gemini}
@@ -528,8 +525,8 @@ MASTERPLAN.md               the plan this was built against
 ## Tests
 
 ```bash
-npm test     # 229 unit tests across both workspaces:
-#   server (166) safety, diet, injections, ETA, opening hours, confirmations, ask-vs-act,
+npm test     # 263 unit tests across both workspaces:
+#   server (205) safety, diet, injections, ETA, opening hours, confirmations, ask-vs-act,
 #                the policy gate, the offer referent, what the prompt restates, the dish
 #                cards the chat draws, Gemini schema translation, rate-limit
 #                classification, the fallback chain, reasoning stripping, public-URL resolution

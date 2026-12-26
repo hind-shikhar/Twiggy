@@ -95,6 +95,15 @@ const EDIT_PATTERNS = [
   /\bmore spicy\b/i,
   /\bcheaper\b/i,
   /^\s*(no|not) (that|this)\b/i,
+  // The same edits in Hinglish: "ek aur", "same wala", "do kar do", "hata do", "badal do".
+  /\b(ek|do|teen|char|[1-4]) (aur|more)\b/i,
+  /\bsame wal[ai]\b/i,
+  /\b(do|teen|char|paanch|[2-5]) (kar|bana) ?(do|de|dijiye)\b/i,
+  /\b(hata|nikal) ?(do|de|dijiye|dena)\b/i,
+  /\bbadal\b/i,
+  /\b(is|us)?ki jagah\b/i,
+  /\bkam (teekha|tikha|spicy)\b/i,
+  /\b(sasta|sasti)\b/i,
 ];
 
 /**

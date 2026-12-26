@@ -1,0 +1,39 @@
+# Runs the eval harness (brief M6) on a fresh local server, with the LLM key from repo secrets.
+# Start it by hand between 10:00 and 22:00 IST, while restaurants are open.
+name: eval
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: server
+    env:
+      LLM_PROVIDER: gemini
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check the key is set
+        run: test -n "$GEMINI_API_KEY" || { echo "::error::Add a repository secret named GEMINI_API_KEY"; exit 1; }
+      - run: cp .env.example .env && npm ci && npm run setup && npm run build
+      - name: Start the server and run all intents
+        run: |
+          npm start > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS localhost:8787/api/health && break; sleep 2; done
+          npm run eval
+      - name: Show the report
+        if: always()
+        run: cat evals/results/RESULTS.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: server/evals/results/

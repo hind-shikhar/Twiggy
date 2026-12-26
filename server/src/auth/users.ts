@@ -187,7 +187,8 @@ export async function createEvalUser(profile: ProfileInput) {
   const user = await createUser({
     email: `eval-${suffix}@twiggy.test`,
     password: randomBytes(18).toString('hex'),
-    name: `Eval ${suffix}`,
+    // Shown to friends on a group-order page, so it has to read like a person.
+    name: 'Guest',
     profile,
     isEvalUser: true,
   });

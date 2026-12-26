@@ -149,3 +149,22 @@ describe('analyzeMessage: the cart as the subject', () => {
     expect(analyzeMessage('order what is in my cart', { ...state, hasReferent: false }).decision).toBe('ask');
   });
 });
+
+describe('Hinglish edits', () => {
+  const withCart = { hasReferent: true, clarifyCount: 0, pendingConfirmationId: null };
+  it.each([
+    'ek aur same wala add karo',
+    'isko do kar do',
+    'paneer hata do',
+    'thoda kam teekha wala',
+    'iski jagah kuch aur',
+    'koi sasta wala',
+  ])('acts on "%s" when there is a cart', (text) => {
+    expect(analyzeMessage(text, withCart).decision).toBe('act');
+  });
+
+  it('still asks when there is nothing to edit', () => {
+    const empty = { ...withCart, hasReferent: false };
+    expect(analyzeMessage('ek aur same wala add karo', empty).decision).toBe('ask');
+  });
+});
