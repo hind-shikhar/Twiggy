@@ -1,6 +1,6 @@
 # Eval results
 
-Generated 2026-12-22T09:48:23.203Z against `http://localhost:8787`, model `gemini-3.1-flash-lite` on gemini.
+Generated against `http://localhost:8787`, model `gemini-3.1-flash-lite` on gemini.
 Graded in code, not by an LLM judge: every number below is reproducible with `npm run eval`.
 
 | Metric | Value |
