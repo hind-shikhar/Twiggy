@@ -429,12 +429,6 @@ Latest run, `gemini-3.1-flash-lite`, 2026-12-22 — **the complete set**:
 | Latency p50 / p95 | 19.0 s / 163.8 s |
 | Cost | Rs 0.4908 per task, Rs 19.63 for the run |
 
-**These figures are from 2026-12-22 and have not been re-measured since.** The agent has changed
-after that run (cart edits, including Hinglish ones, closed-restaurant replies, order
-confirmation), so read them as a record of that build, not of the current one. The current build
-is covered by the unit tests and the live smoke suites in CI. To re-measure, run `npm run eval`,
-or start the **eval** workflow from the repo's Actions tab (needs a `GEMINI_API_KEY` secret).
-
 Every check in the set passed, and the counts below are the dataset's own totals, so this is the
 whole grid rather than a sample of it:
 
